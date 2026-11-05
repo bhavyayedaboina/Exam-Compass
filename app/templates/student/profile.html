@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+{% block title %}My Student Profile{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="student-sidebar">
+      <ul class="student-menu">
+        <li class="student-menu-item"><a href="{{ url_for('student.dashboard') }}"><i class="fas fa-th-large"></i> Dashboard Overview</a></li>
+        <li class="student-menu-item active"><a href="{{ url_for('student.profile') }}"><i class="fas fa-user-edit"></i> My Profile</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.recommendations') }}"><i class="fas fa-magic"></i> Recommendations</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.eligible_exams') }}"><i class="fas fa-user-check"></i> Eligible Exams</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.saved_exams') }}"><i class="fas fa-bookmark"></i> Saved & Target Exams</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.comparison') }}"><i class="fas fa-columns"></i> Exam Comparison</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.study_planner') }}"><i class="fas fa-calendar-alt"></i> Study Planner</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.resources') }}"><i class="fas fa-folder-open"></i> Learning Resources</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.tests') }}"><i class="fas fa-pencil-alt"></i> Mock Tests</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.performance') }}"><i class="fas fa-chart-line"></i> Performance Analytics</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.notifications') }}"><i class="fas fa-bell"></i> Notifications</a></li>
+      </ul>
+    </aside>
+
+    <!-- Profile Form -->
+    <main>
+      <div class="card" style="padding: 32px;">
+        <div style="margin-bottom: 24px;">
+          <h2 style="font-size: 1.8rem; font-weight: 800; color: #0B2545;">Personalized Student Profile</h2>
+          <p style="color: #64748B; font-size: 0.9rem;">
+            Keep your academic and category details up-to-date so our eligibility checker and recommendation engine can deliver personalized match evaluations.
+          </p>
+        </div>
+
+        <form method="POST" action="{{ url_for('student.profile') }}">
+          <!-- Basic Account Info -->
+          <h4 style="color: #134074; font-size: 1.05rem; margin-bottom: 14px; border-bottom: 1px solid var(--border-light); padding-bottom: 6px;">
+            1. Account & Personal Details
+          </h4>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Full Name *</label>
+              <input type="text" name="full_name" class="form-control" value="{{ profile.full_name }}" required>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Email Address (Read-only)</label>
+              <input type="email" class="form-control" value="{{ profile.email }}" disabled style="background-color: #F8FAFC;">
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Date of Birth (DOB) *</label>
+              <input type="date" name="dob" class="form-control" value="{{ profile.dob or '' }}">
+              <span class="form-text">Required for calculating age limits and concessions against official exam rules.</span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Category (For Eligibility Age Relaxation)</label>
+              <select name="category" class="form-control">
+                <option value="General" {% if profile.category == 'General' %}selected{% endif %}>General / Unreserved (UR)</option>
+                <option value="OBC" {% if profile.category == 'OBC' %}selected{% endif %}>Other Backward Class (OBC)</option>
+                <option value="SC" {% if profile.category == 'SC' %}selected{% endif %}>Scheduled Caste (SC)</option>
+                <option value="ST" {% if profile.category == 'ST' %}selected{% endif %}>Scheduled Tribe (ST)</option>
+                <option value="EWS" {% if profile.category == 'EWS' %}selected{% endif %}>Economically Weaker Section (EWS)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Academic Qualifications -->
+          <h4 style="color: #134074; font-size: 1.05rem; margin-top: 24px; margin-bottom: 14px; border-bottom: 1px solid var(--border-light); padding-bottom: 6px;">
+            2. Academic Qualification & Discipline
+          </h4>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Highest / Current Educational Level *</label>
+              <select name="qualification" class="form-control" required>
+                <option value="">Select Level</option>
+                <option value="10th" {% if profile.qualification == '10th' %}selected{% endif %}>10th Standard / Matriculation</option>
+                <option value="12th" {% if profile.qualification == '12th' %}selected{% endif %}>12th Standard / Higher Secondary (+2)</option>
+                <option value="Diploma" {% if profile.qualification == 'Diploma' %}selected{% endif %}>Polytechnic Diploma</option>
+                <option value="Bachelor" {% if profile.qualification == 'Bachelor' %}selected{% endif %}>Bachelor's Degree (B.Tech, B.E., B.Sc, B.Com, B.A., etc.)</option>
+                <option value="Master" {% if profile.qualification == 'Master' %}selected{% endif %}>Master's Degree (M.Tech, M.Sc, M.A., MBA, MCA, etc.)</option>
+                <option value="PhD" {% if profile.qualification == 'PhD' %}selected{% endif %}>Doctorate / Ph.D.</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Status</label>
+              <select name="education_level" class="form-control">
+                <option value="Completed" {% if profile.education_level == 'Completed' %}selected{% endif %}>Completed / Graduated</option>
+                <option value="Pursuing" {% if profile.education_level == 'Pursuing' %}selected{% endif %}>Final Year / Currently Pursuing</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Degree Discipline / Academic Stream *</label>
+              <input type="text" name="degree_stream" class="form-control" placeholder="e.g. Computer Science & Engineering, Mechanical, Commerce..." value="{{ profile.degree_stream or '' }}" required>
+              <span class="form-text">Used to match stream-specific eligibility criteria.</span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Graduation Year</label>
+              <input type="number" name="graduation_year" class="form-control" placeholder="e.g. 2026" min="1990" max="2035" value="{{ profile.graduation_year or '' }}">
+            </div>
+          </div>
+
+          <!-- Preferences & Career Interests -->
+          <h4 style="color: #134074; font-size: 1.05rem; margin-top: 24px; margin-bottom: 14px; border-bottom: 1px solid var(--border-light); padding-bottom: 6px;">
+            3. Examination Preferences & Career Interests
+          </h4>
+
+          <div class="form-group">
+            <label class="form-label">Preferred Examination Categories</label>
+            <div class="grid-3" style="gap: 10px;">
+              {% for cat in categories %}
+                <label style="display: flex; align-items: center; gap: 8px; font-size: 0.88rem; background: #F8FAFC; padding: 8px 12px; border-radius: 6px; border: 1px solid #E2E8F0; cursor: pointer;">
+                  <input type="checkbox" name="preferred_categories" value="{{ cat.name }}"
+                    {% if cat.name in profile.preferred_categories_list %}checked{% endif %}>
+                  {{ cat.name }}
+                </label>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Career Interests & Target Roles</label>
+            <textarea name="career_interests" class="form-control" rows="3" placeholder="e.g. Software Engineering in PSUs, Administrative Leadership, Public Policy, Banking Management, Academic Research...">{{ profile.career_interests or '' }}</textarea>
+            <span class="form-text">Our transparent recommendation engine scans these keywords to compute your Exam Compatibility Score.</span>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg" style="margin-top: 10px;">
+            <i class="fas fa-save"></i> Save Profile Details
+          </button>
+        </form>
+      </div>
+    </main>
+  </div>
+</div>
+{% endblock %}

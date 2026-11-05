@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}About Exam Compass{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 40px 20px 70px; max-width: 900px;">
+  <div style="text-align: center; margin-bottom: 36px;">
+    <span class="badge badge-info" style="font-size: 0.85rem; padding: 6px 14px; margin-bottom: 12px;">Capstone Engineering Project</span>
+    <h1 style="font-size: 2.4rem; color: #0B2545; font-weight: 800; margin-bottom: 8px;">About Exam Compass</h1>
+    <p style="color: #64748B; font-size: 1.05rem;">Find Your Exam, Find Your Direction</p>
+  </div>
+
+  <div class="card" style="margin-bottom: 24px; padding: 32px;">
+    <h3 style="color: #0B2545; font-size: 1.3rem; margin-bottom: 14px;">The Problem</h3>
+    <p style="color: #334155; line-height: 1.8; margin-bottom: 16px;">
+      In India, millions of aspiring students prepare for high-stakes competitive examinations across Engineering, Civil Services, Banking, Staff Selection, Railways, and State Commissions. Yet, prospective aspirants are forced to navigate dozens of cluttered, disparate websites to locate accurate eligibility conditions, understand syllabus overlap, access reliable previous year papers, and structure preparation milestones.
+    </p>
+
+    <h3 style="color: #0B2545; font-size: 1.3rem; margin-bottom: 14px;">Our Solution</h3>
+    <p style="color: #334155; line-height: 1.8; margin-bottom: 16px;">
+      <strong>Exam Compass</strong> provides a centralized, transparent platform with dedicated algorithmic engines:
+    </p>
+    <ul style="padding-left: 24px; color: #334155; line-height: 1.8; margin-bottom: 20px;">
+      <li><strong>Strict Eligibility Engine:</strong> Validates user credentials against verified requirements and explicitly returns <em>More Information Required</em> whenever criteria or student data is provisional or unverified.</li>
+      <li><strong>Multi-Exam Syllabus Overlap:</strong> Cross-evaluates relational topic databases to calculate direct overlap percentages between multiple examinations.</li>
+      <li><strong>Personalized Study Roadmaps:</strong> Schedules week-by-week timelines with automated daily progress tracking persisted in SQLite.</li>
+      <li><strong>Mock Test & Accuracy Engine:</strong> Delivers timed practice tests with negative marking and weak subject detection.</li>
+    </ul>
+
+    <h3 style="color: #0B2545; font-size: 1.3rem; margin-bottom: 14px;">Technology Stack</h3>
+    <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 18px;">
+      <div style="margin-bottom: 8px;"><strong>Frontend:</strong> HTML5, CSS3, Vanilla JavaScript (Strictly zero heavy external JS frameworks)</div>
+      <div style="margin-bottom: 8px;"><strong>Backend:</strong> Python & Flask</div>
+      <div style="margin-bottom: 8px;"><strong>Database:</strong> SQLite with 34 Relational Tables, Foreign Key Enforcement, and ACID compliance</div>
+      <div><strong>Security:</strong> Werkzeug Password Hashing, Role-Based Access Control, Session Cookies, and File Upload Validation</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

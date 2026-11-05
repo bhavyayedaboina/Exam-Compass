@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% block title %}Mock Tests & Quizzes{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 30px 20px 60px;">
+  <div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+    <div>
+      <h1 style="font-size: 2.2rem; font-weight: 800; color: #0B2545; margin-bottom: 6px;">
+        <i class="fas fa-tasks text-primary"></i> Quizzes & Mock Tests
+      </h1>
+      <p style="color: #64748B; font-size: 0.95rem;">
+        Practice in real-time exam conditions with timed countdowns, navigation palettes, and negative marking.
+      </p>
+    </div>
+    <a href="{{ url_for('student.performance') }}" class="btn btn-outline-primary">
+      <i class="fas fa-chart-line"></i> View Comprehensive Performance
+    </a>
+  </div>
+
+  <!-- Available Tests Grid -->
+  <div class="card" style="margin-bottom: 30px; padding: 24px;">
+    <h3 class="card-title" style="margin-bottom: 16px;">
+      <i class="fas fa-play-circle text-primary"></i> Available Tests
+    </h3>
+
+    {% if available_tests %}
+      <div class="grid-3">
+        {% for t in available_tests %}
+          <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span class="badge badge-secondary">{{ t.test_type }}</span>
+                <span class="badge badge-info">{{ t.duration_minutes }} Mins</span>
+              </div>
+
+              <h4 style="font-size: 1.1rem; font-weight: 700; color: #0B2545; margin-bottom: 4px;">{{ t.title }}</h4>
+              <p style="font-size: 0.85rem; color: #64748B; margin-bottom: 12px;">
+                {{ t.exam_title }}{% if t.subject_name %} &bull; {{ t.subject_name }}{% endif %}
+              </p>
+
+              <div style="font-size: 0.82rem; background: #FFF; padding: 10px; border-radius: 6px; border: 1px solid #E2E8F0; margin-bottom: 14px;">
+                <div><strong>Total Questions:</strong> {{ t.total_questions }}</div>
+                <div><strong>Marks per Question:</strong> +{{ t.marks_per_question }}</div>
+                <div><strong>Negative Marking:</strong> -{{ t.negative_marking }}</div>
+                <div><strong>Passing Score:</strong> {{ t.passing_percentage }}%</div>
+              </div>
+            </div>
+
+            <a href="{{ url_for('student.take_test', test_id=t.id) }}" class="btn btn-primary" style="width: 100%;">
+              <i class="fas fa-play"></i> Start Timed Test
+            </a>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="color: #64748B;">No mock tests currently published.</p>
+    {% endif %}
+  </div>
+
+  <!-- My Test History Table -->
+  <div class="card" style="padding: 24px;">
+    <h3 class="card-title"><i class="fas fa-history text-primary"></i> My Test History</h3>
+
+    {% if attempts %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Test Title</th>
+              <th>Score</th>
+              <th>Percentage</th>
+              <th>Accuracy</th>
+              <th>Time Taken</th>
+              <th>Status</th>
+              <th>Attempt Date</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for a in attempts %}
+              <tr>
+                <td style="font-weight: 600; color: #0B2545;">{{ a.test_title }}</td>
+                <td><strong>{{ a.score }}</strong> / {{ a.total_marks }}</td>
+                <td>{{ a.percentage }}%</td>
+                <td>{{ a.accuracy }}%</td>
+                <td>{{ a.time_taken_seconds // 60 }}m {{ a.time_taken_seconds % 60 }}s</td>
+                <td>
+                  <span class="badge {{ 'badge-success' if a.status == 'completed' else 'badge-warning' }}">
+                    {{ a.status }}
+                  </span>
+                </td>
+                <td>{{ a.started_at|date_format }}</td>
+                <td>
+                  {% if a.status == 'completed' %}
+                    <a href="{{ url_for('student.test_result', attempt_id=a.id) }}" class="btn btn-sm btn-outline-primary">
+                      Review Answers
+                    </a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div style="text-align: center; padding: 24px; color: #64748B;">
+        <p>You haven't attempted any mock tests yet. Select a test above to begin!</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

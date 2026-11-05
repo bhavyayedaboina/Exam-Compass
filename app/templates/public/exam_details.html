@@ -1,0 +1,401 @@
+{% extends 'base.html' %}
+{% block title %}{{ exam.title }}{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 30px 20px 60px;">
+
+  <!-- Breadcrumbs -->
+  <div style="font-size: 0.85rem; color: #64748B; margin-bottom: 16px;">
+    <a href="{{ url_for('public.index') }}">Home</a> &gt;
+    <a href="{{ url_for('public.discovery') }}">Discovery</a> &gt;
+    <span style="color: #0B2545; font-weight: 600;">{{ exam.title }}</span>
+  </div>
+
+  <!-- Header Banner Card -->
+  <div class="card" style="margin-bottom: 24px; padding: 28px; border-left: 6px solid #134074;">
+    <div style="display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
+      <div>
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
+          <span class="badge badge-secondary">{{ exam.category_name }}</span>
+          <span class="badge badge-info">{{ exam.exam_level }} Level</span>
+          <span class="badge {{ 'badge-success' if exam.verification_status == 'Verified' else 'badge-warning' }}">
+            <i class="fas fa-certificate"></i> {{ exam.verification_status }}
+          </span>
+          {% if exam.last_verified_date %}
+            <span style="font-size: 0.78rem; color: #64748B;">Last Verified: {{ exam.last_verified_date }}</span>
+          {% endif %}
+        </div>
+
+        <h1 style="font-size: 2.1rem; color: #0B2545; font-weight: 800; margin-bottom: 6px;">{{ exam.title }}</h1>
+        <p style="font-size: 0.95rem; color: #475569; margin-bottom: 12px;">
+          <i class="fas fa-university" style="color: #94A3B8;"></i> Conducting Body: <strong>{{ exam.conducting_body }}</strong>
+          {% if exam.code %}&bull; Exam Code: <span class="badge badge-secondary">{{ exam.code }}</span>{% endif %}
+        </p>
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button class="btn btn-primary btn-check-eligibility" data-exam-id="{{ exam.id }}">
+          <i class="fas fa-user-check"></i> Check My Eligibility
+        </button>
+        <button class="btn btn-outline-primary btn-select-target" data-exam-id="{{ exam.id }}">
+          <i class="fas fa-bullseye"></i> Set as Target
+        </button>
+        <button class="btn btn-secondary btn-save-exam" data-exam-id="{{ exam.id }}">
+          <i class="far fa-bookmark"></i> Save
+        </button>
+        <a href="{{ url_for('student.comparison', id=exam.id) }}" class="btn btn-secondary" title="Compare with other exams">
+          <i class="fas fa-columns"></i> Compare
+        </a>
+      </div>
+    </div>
+
+    <!-- Official Links Toolbar -->
+    <div style="display: flex; gap: 16px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #F1F5F9; flex-wrap: wrap; font-size: 0.88rem;">
+      {% if exam.official_website %}
+        <a href="{{ exam.official_website }}" target="_blank" rel="noopener" style="color: #2563EB; font-weight: 600;">
+          <i class="fas fa-external-link-alt"></i> Official Website
+        </a>
+      {% endif %}
+      {% if exam.notification_url %}
+        <a href="{{ exam.notification_url }}" target="_blank" rel="noopener" style="color: #2563EB; font-weight: 600;">
+          <i class="fas fa-file-alt"></i> Official Notification
+        </a>
+      {% endif %}
+      {% if exam.application_url %}
+        <a href="{{ exam.application_url }}" target="_blank" rel="noopener" style="color: #10B981; font-weight: 600;">
+          <i class="fas fa-paper-plane"></i> Online Application Portal
+        </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Examination Journey Timeline -->
+  {% if stages %}
+  <div class="card" style="margin-bottom: 24px; padding: 22px;">
+    <h3 style="font-size: 1.15rem; color: #0B2545; font-weight: 700; margin-bottom: 18px;">
+      <i class="fas fa-route text-primary"></i> Examination Journey & Selection Stages
+    </h3>
+    <div style="display: flex; align-items: center; justify-content: space-between; overflow-x: auto; padding: 10px 0; gap: 14px;">
+      {% for s in stages %}
+        <div style="min-width: 170px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px; text-align: center; position: relative;">
+          <div style="width: 28px; height: 28px; border-radius: 50%; background: #134074; color: #FFF; font-weight: 700; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; margin: 0 auto 8px;">
+            {{ s.stage_order }}
+          </div>
+          <h5 style="font-size: 0.88rem; color: #0B2545; font-weight: 700; margin-bottom: 4px;">{{ s.stage_name }}</h5>
+          <span class="badge badge-secondary" style="font-size: 0.72rem;">{{ s.mode }}</span>
+          {% if s.marks %}<div style="font-size: 0.75rem; color: #64748B; margin-top: 4px;">{{ s.marks }} Marks</div>{% endif %}
+        </div>
+        {% if not loop.last %}
+          <div style="color: #94A3B8; font-size: 1.2rem;"><i class="fas fa-chevron-right"></i></div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Tabbed Detailed Sections -->
+  <div style="display: flex; gap: 8px; border-bottom: 2px solid #E2E8F0; margin-bottom: 24px; overflow-x: auto;">
+    <button class="tab-btn active" onclick="switchTab('overview', this)">Overview & Eligibility</button>
+    <button class="tab-btn" onclick="switchTab('syllabus', this)">Syllabus & Topics ({{ subjects|length }} Subjects)</button>
+    <button class="tab-btn" onclick="switchTab('dates', this)">Important Dates ({{ dates|length }})</button>
+    <button class="tab-btn" onclick="switchTab('career', this)">Benefits & Career Scope</button>
+    <button class="tab-btn" onclick="switchTab('resources', this)">Learning Resources ({{ resources|length }})</button>
+    <button class="tab-btn" onclick="switchTab('history', this)">Update History & Sources</button>
+  </div>
+
+  <!-- TAB 1: OVERVIEW & ELIGIBILITY -->
+  <div id="tab-overview" class="tab-pane active">
+    <div class="grid-2">
+      <div class="card">
+        <h3 class="card-title"><i class="fas fa-info-circle text-primary"></i> About Examination</h3>
+        <p style="color: #334155; line-height: 1.7; font-size: 0.95rem; margin-bottom: 16px;">
+          {{ exam.description }}
+        </p>
+        <div style="background: #F8FAFC; padding: 14px; border-radius: 8px; border: 1px solid #E2E8F0;">
+          <div style="margin-bottom: 6px;"><strong>Exam Level:</strong> {{ exam.exam_level }}</div>
+          <div style="margin-bottom: 6px;"><strong>Difficulty Index:</strong> {{ exam.difficulty_level }}</div>
+          <div><strong>Conducting Agency:</strong> {{ exam.conducting_body }}</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title"><i class="fas fa-id-card text-primary"></i> Official Eligibility Criteria</h3>
+        {% if eligibility %}
+          <table class="table" style="font-size: 0.88rem;">
+            <tbody>
+              <tr>
+                <td style="font-weight: 600; width: 160px;">Minimum Qualification</td>
+                <td>{{ eligibility.min_qualification or 'Open to all graduates' }}</td>
+              </tr>
+              <tr>
+                <td style="font-weight: 600;">Eligible Streams</td>
+                <td>{{ eligibility.eligible_streams or 'Any recognized academic stream' }}</td>
+              </tr>
+              <tr>
+                <td style="font-weight: 600;">Age Limit</td>
+                <td>
+                  {% if eligibility.min_age or eligibility.max_age %}
+                    {{ eligibility.min_age or 'No min' }} to {{ eligibility.max_age or 'No max' }} years
+                  {% else %}
+                    No age restrictions specified
+                  {% endif %}
+                </td>
+              </tr>
+              <tr>
+                <td style="font-weight: 600;">Verification Status</td>
+                <td><span class="badge {{ 'badge-success' if eligibility.verification_status == 'Verified' else 'badge-warning' }}">{{ eligibility.verification_status }}</span></td>
+              </tr>
+              {% if eligibility.notes %}
+              <tr>
+                <td style="font-weight: 600;">Specific Notes</td>
+                <td>{{ eligibility.notes }}</td>
+              </tr>
+              {% endif %}
+            </tbody>
+          </table>
+          <div style="margin-top: 16px;">
+            <button class="btn btn-sm btn-primary btn-check-eligibility" data-exam-id="{{ exam.id }}">
+              Evaluate My Profile Against Criteria
+            </button>
+          </div>
+        {% else %}
+          <div class="alert alert-warning">Official eligibility requirements have not yet been recorded.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: SYLLABUS & TOPICS -->
+  <div id="tab-syllabus" class="tab-pane" style="display: none;">
+    <div class="card">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;">
+        <div>
+          <h3 class="card-title"><i class="fas fa-book text-primary"></i> Structured Examination Syllabus</h3>
+          <p style="color: #64748B; font-size: 0.88rem;">Subjects and sub-topics recorded directly in persistent relational database</p>
+        </div>
+        <a href="{{ url_for('student.study_planner') }}" class="btn btn-sm btn-primary">
+          <i class="fas fa-calendar-plus"></i> Generate Study Plan for This Exam
+        </a>
+      </div>
+
+      {% if subjects %}
+        {% for sub in subjects %}
+          <div style="border: 1px solid #E2E8F0; border-radius: 8px; margin-bottom: 16px; overflow: hidden;">
+            <div style="background-color: #F8FAFC; padding: 14px 18px; display: flex; align-items: center; justify-content: space-between;">
+              <div>
+                <h4 style="font-size: 1.05rem; color: #0B2545; font-weight: 700;">{{ sub.name }}</h4>
+                {% if sub.code %}<span class="badge badge-secondary" style="font-size: 0.72rem;">Code: {{ sub.code }}</span>{% endif %}
+              </div>
+              {% if sub.weightage_marks %}
+                <span class="badge badge-info" style="font-size: 0.82rem;">~{{ sub.weightage_marks }} Marks</span>
+              {% endif %}
+            </div>
+            <div style="padding: 16px;">
+              {% if sub.topics %}
+                <div class="grid-2">
+                  {% for t in sub.topics %}
+                    <div style="background: #FFF; padding: 10px 14px; border: 1px solid #F1F5F9; border-radius: 6px;">
+                      <div style="font-weight: 600; color: #1E293B; font-size: 0.92rem; margin-bottom: 2px;">
+                        <i class="fas fa-chevron-right" style="color: #3B82F6; font-size: 0.75rem;"></i> {{ t.name }}
+                      </div>
+                      <div style="font-size: 0.8rem; color: #64748B;">
+                        Est. Time: {{ t.estimated_hours }}h | Difficulty: <span class="badge badge-secondary" style="font-size: 0.7rem;">{{ t.difficulty }}</span>
+                      </div>
+                      {% if t.description %}
+                        <div style="font-size: 0.78rem; color: #94A3B8; margin-top: 4px;">{{ t.description }}</div>
+                      {% endif %}
+                    </div>
+                  {% endfor %}
+                </div>
+              {% else %}
+                <p style="color: #64748B; font-size: 0.88rem;">Detailed chapter sub-topics will be populated by administrator.</p>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="alert alert-info">Structured syllabus records are pending administrative verification for this cycle.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- TAB 3: IMPORTANT DATES -->
+  <div id="tab-dates" class="tab-pane" style="display: none;">
+    <div class="card">
+      <h3 class="card-title"><i class="far fa-calendar-alt text-primary"></i> Important Exam Dates & Status</h3>
+      <p style="color: #64748B; font-size: 0.88rem; margin-bottom: 18px;">
+        Clearly distinguishes confirmed, tentative, and expected announcement dates.
+      </p>
+
+      {% if dates %}
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Event / Milestone</th>
+                <th>Scheduled Date</th>
+                <th>Date Status</th>
+                <th>Description / Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for d in dates %}
+                <tr>
+                  <td style="font-weight: 600; color: #0B2545;">{{ d.event_name }}</td>
+                  <td><strong>{{ d.event_date }}</strong></td>
+                  <td>
+                    {% if d.date_type == 'Confirmed' %}
+                      <span class="badge badge-success"><i class="fas fa-check"></i> Confirmed</span>
+                    {% elif d.date_type == 'Tentative' %}
+                      <span class="badge badge-warning"><i class="fas fa-clock"></i> Tentative</span>
+                    {% elif d.date_type == 'Expected' %}
+                      <span class="badge badge-info"><i class="fas fa-hourglass-half"></i> Expected</span>
+                    {% else %}
+                      <span class="badge badge-secondary">Not yet announced</span>
+                    {% endif %}
+                  </td>
+                  <td style="font-size: 0.84rem; color: #64748B;">{{ d.description or '-' }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="alert alert-info">Official cycle dates have not yet been announced for the upcoming examination cycle.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- TAB 4: CAREER SCOPE -->
+  <div id="tab-career" class="tab-pane" style="display: none;">
+    <div class="card">
+      <h3 class="card-title"><i class="fas fa-briefcase text-primary"></i> Career Benefits & Job Opportunities</h3>
+      <div style="color: #334155; line-height: 1.7; font-size: 0.95rem;">
+        {{ exam.benefits_career or 'Government administrative officer positions, technical and leadership appointments.' }}
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 5: RESOURCES -->
+  <div id="tab-resources" class="tab-pane" style="display: none;">
+    <div class="card">
+      <h3 class="card-title"><i class="fas fa-folder-open text-primary"></i> Verified Study Materials & Notes</h3>
+      {% if resources %}
+        <div class="grid-2">
+          {% for r in resources %}
+            <div style="background: #FFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 16px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+                <span class="badge badge-info">{{ r.resource_type }}</span>
+                <span class="badge badge-success">Free</span>
+              </div>
+              <h4 style="font-size: 1rem; font-weight: 700; color: #0B2545; margin-bottom: 6px;">{{ r.title }}</h4>
+              {% if r.author_source %}<p style="font-size: 0.8rem; color: #64748B; margin-bottom: 10px;">Source: {{ r.author_source }}</p>{% endif %}
+              <div>
+                {% if r.file_path %}
+                  <a href="{{ url_for('static', filename=r.file_path) }}" target="_blank" class="btn btn-sm btn-primary">
+                    <i class="fas fa-download"></i> View / Download PDF
+                  </a>
+                {% elif r.external_url %}
+                  <a href="{{ r.external_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
+                    <i class="fas fa-external-link-alt"></i> Access Resource
+                  </a>
+                {% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="alert alert-info">No verified resources uploaded yet for this examination. Check back soon.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- TAB 6: UPDATE HISTORY & SOURCES -->
+  <div id="tab-history" class="tab-pane" style="display: none;">
+    <div class="grid-2">
+      <div class="card">
+        <h3 class="card-title"><i class="fas fa-history text-primary"></i> Information Update History</h3>
+        {% if history %}
+          <div class="table-responsive">
+            <table class="table" style="font-size: 0.82rem;">
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Change Type</th>
+                  <th>Status</th>
+                  <th>Reason</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for h in history %}
+                  <tr>
+                    <td>{{ h.created_at }}</td>
+                    <td>{{ h.change_type }}</td>
+                    <td><span class="badge badge-secondary">{{ h.new_status }}</span></td>
+                    <td>{{ h.reason }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p style="color: #64748B;">No prior modifications recorded.</p>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <h3 class="card-title"><i class="fas fa-link text-primary"></i> Verification Sources</h3>
+        {% if sources %}
+          <ul style="padding-left: 20px; font-size: 0.9rem;">
+            {% for src in sources %}
+              <li style="margin-bottom: 8px;">
+                <a href="{{ src.url }}" target="_blank" rel="noopener" style="font-weight: 600;">{{ src.title }}</a>
+                <span class="badge badge-secondary" style="font-size: 0.72rem; margin-left: 6px;">{{ src.source_type }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p style="color: #64748B;">Official sources linked in header toolbar.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/discovery.js') }}"></script>
+<script>
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.tab-pane').forEach(el => el.style.display = 'none');
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+
+  const activePane = document.getElementById('tab-' + tabId);
+  if (activePane) activePane.style.display = 'block';
+  if (btn) btn.classList.add('active');
+}
+</script>
+<style>
+.tab-btn {
+  background: none;
+  border: none;
+  padding: 10px 18px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #64748B;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.tab-btn:hover {
+  color: #0B2545;
+}
+.tab-btn.active {
+  color: #0B2545;
+  border-bottom-color: #134074;
+}
+</style>
+{% endblock %}

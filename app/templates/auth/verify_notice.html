@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Verify Email Address{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 60px 20px 80px; max-width: 600px;">
+  <div class="card" style="padding: 36px 32px; text-align: center;">
+    <div style="font-size: 3rem; color: #10B981; margin-bottom: 16px;">
+      <i class="fas fa-envelope-open-text"></i>
+    </div>
+    <h2 style="color: #0B2545; font-size: 1.8rem; font-weight: 800; margin-bottom: 12px;">Registration Successful!</h2>
+    <p style="color: #475569; font-size: 0.95rem; line-height: 1.6; margin-bottom: 24px;">
+      A verification token has been generated for your account. Please click the button below to verify your email address and activate your account.
+    </p>
+
+    <!-- Transparent Development-Only Mechanism -->
+    <div class="alert alert-info" style="text-align: left; font-size: 0.88rem; margin-bottom: 24px;">
+      <i class="fas fa-info-circle"></i>
+      <strong>Development Environment Notice:</strong> External SMTP credentials are not configured in this local development instance. Rather than pretending an email was dispatched, your secure verification token is presented directly:
+      {% if dev_token %}
+        <div style="margin-top: 10px; word-break: break-all; background: #FFF; padding: 8px; border-radius: 4px; font-family: monospace;">
+          Token: {{ dev_token }}
+        </div>
+      {% endif %}
+    </div>
+
+    {% if dev_token %}
+      <a href="{{ url_for('auth.verify_email', token=dev_token) }}" class="btn btn-primary btn-lg" style="width: 100%;">
+        <i class="fas fa-check-circle"></i> Complete Email Verification Now
+      </a>
+    {% else %}
+      <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-lg" style="width: 100%;">
+        Proceed to Login
+      </a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

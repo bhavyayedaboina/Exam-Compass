@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Manage Students{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 30px 20px 60px;">
+  <div style="margin-bottom: 24px;">
+    <h1 style="font-size: 2rem; font-weight: 800; color: #0B2545; margin-bottom: 4px;">
+      <i class="fas fa-user-graduate text-primary"></i> Student Account Management
+    </h1>
+    <p style="color: #64748B; font-size: 0.92rem;">
+      View student registrations, academic profile completion, and toggle account activation.
+    </p>
+  </div>
+
+  <div class="card" style="padding: 24px;">
+    {% if students %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Student Name</th>
+              <th>Email</th>
+              <th>Qualification & Stream</th>
+              <th>Email Verified</th>
+              <th>Account Status</th>
+              <th>Registered On</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in students %}
+              <tr>
+                <td style="font-weight: 700; color: #0B2545;">{{ s.full_name }}</td>
+                <td>{{ s.email }}</td>
+                <td>{{ s.qualification or 'Not added' }} ({{ s.degree_stream or '-' }})</td>
+                <td>
+                  <span class="badge {{ 'badge-success' if s.is_verified else 'badge-warning' }}">
+                    {{ 'Verified' if s.is_verified else 'Pending' }}
+                  </span>
+                </td>
+                <td>
+                  <span class="badge {{ 'badge-success' if s.is_active else 'badge-danger' }}">
+                    {{ 'Active' if s.is_active else 'Deactivated' }}
+                  </span>
+                </td>
+                <td style="font-size: 0.82rem; color: #64748B;">{{ s.created_at|date_format }}</td>
+                <td>
+                  <form method="POST" action="{{ url_for('admin.student_toggle_status', student_id=s.id) }}" style="display: inline;">
+                    {% if s.is_active %}
+                      <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Deactivate this student account? They will be locked out of the student dashboard.')">
+                        Deactivate
+                      </button>
+                    {% else %}
+                      <button type="submit" class="btn btn-sm btn-success">
+                        Activate
+                      </button>
+                    {% endif %}
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="color: #64748B; text-align: center; padding: 24px;">No student accounts registered yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

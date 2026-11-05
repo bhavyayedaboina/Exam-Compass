@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% block title %}Manage Student Feedback{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 30px 20px 60px;">
+  <div style="margin-bottom: 24px;">
+    <h1 style="font-size: 2rem; font-weight: 800; color: #0B2545; margin-bottom: 4px;">
+      <i class="fas fa-comments text-primary"></i> Student Feedback & Complaints
+    </h1>
+    <p style="color: #64748B; font-size: 0.92rem;">
+      Review student inquiries, address reported syllabus errors, and record administrative responses.
+    </p>
+  </div>
+
+  <div class="card" style="padding: 24px;">
+    {% if feedbacks %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Student</th>
+              <th>Subject & Message</th>
+              <th>Status</th>
+              <th>Submitted Date</th>
+              <th>Action / Respond</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for fb in feedbacks %}
+              <tr>
+                <td><span class="badge badge-secondary">{{ fb.feedback_type }}</span></td>
+                <td>
+                  <strong>{{ fb.student_name }}</strong>
+                  <div style="font-size: 0.78rem; color: #64748B;">{{ fb.student_email }}</div>
+                </td>
+                <td>
+                  <strong style="color: #0B2545;">{{ fb.subject }}</strong>
+                  <div style="font-size: 0.84rem; color: #475569; margin-top: 2px;">{{ fb.message }}</div>
+                  {% if fb.response_notes %}
+                    <div style="font-size: 0.78rem; color: #065F46; background: #ECFDF5; padding: 4px 8px; border-radius: 4px; margin-top: 4px;">
+                      <strong>Response:</strong> {{ fb.response_notes }}
+                    </div>
+                  {% endif %}
+                </td>
+                <td>
+                  <span class="badge {{ 'badge-success' if fb.status == 'Resolved' else ('badge-info' if fb.status == 'Reviewed' else 'badge-warning') }}">
+                    {{ fb.status }}
+                  </span>
+                </td>
+                <td style="font-size: 0.8rem; color: #64748B;">{{ fb.created_at|date_format }}</td>
+                <td>
+                  <button class="btn btn-sm btn-outline-primary" onclick="openRespondModal('{{ fb.id }}', '{{ fb.subject|replace('\'', '\\\'') }}')">
+                    Respond
+                  </button>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="color: #64748B; text-align: center; padding: 24px;">No student feedback submissions yet.</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Response Modal -->
+<div class="modal-overlay" id="respondModal">
+  <div class="modal-content" style="max-width: 500px;">
+    <div class="modal-header">
+      <h4 class="modal-title">Respond to Feedback</h4>
+      <button class="modal-close" onclick="document.getElementById('respondModal').classList.remove('active')">&times;</button>
+    </div>
+    <form id="respondForm" method="POST" action="">
+      <p id="respondSubject" style="font-weight: 700; color: #0B2545; margin-bottom: 12px;"></p>
+
+      <div class="form-group">
+        <label class="form-label">Update Status *</label>
+        <select name="status" class="form-control">
+          <option value="Reviewed">Reviewed / In Progress</option>
+          <option value="Resolved" selected>Resolved / Closed</option>
+          <option value="Dismissed">Dismissed</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Administrative Response Notes</label>
+        <textarea name="response_notes" class="form-control" rows="3" placeholder="Explain resolution action taken..."></textarea>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('respondModal').classList.remove('active')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Response</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openRespondModal(id, subject) {
+  document.getElementById('respondSubject').textContent = `Subject: "${subject}"`;
+  document.getElementById('respondForm').action = `/admin/feedback/${id}/respond`;
+  document.getElementById('respondModal').classList.add('active');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+
+# Flask & SQLite
+instance/*.db
+instance/*.sqlite
+.env
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Static uploads (keep directory, ignore uploaded files)
+app/static/uploads/*
+!app/static/uploads/.gitkeep
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo

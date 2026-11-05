@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% block title %}Personalized Exam Recommendations{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="student-sidebar">
+      <ul class="student-menu">
+        <li class="student-menu-item"><a href="{{ url_for('student.dashboard') }}"><i class="fas fa-th-large"></i> Dashboard Overview</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.profile') }}"><i class="fas fa-user-edit"></i> My Profile</a></li>
+        <li class="student-menu-item active"><a href="{{ url_for('student.recommendations') }}"><i class="fas fa-magic"></i> Recommendations</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.eligible_exams') }}"><i class="fas fa-user-check"></i> Eligible Exams</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.saved_exams') }}"><i class="fas fa-bookmark"></i> Saved & Target Exams</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.comparison') }}"><i class="fas fa-columns"></i> Exam Comparison</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.study_planner') }}"><i class="fas fa-calendar-alt"></i> Study Planner</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.resources') }}"><i class="fas fa-folder-open"></i> Learning Resources</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.tests') }}"><i class="fas fa-pencil-alt"></i> Mock Tests</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.performance') }}"><i class="fas fa-chart-line"></i> Performance Analytics</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.notifications') }}"><i class="fas fa-bell"></i> Notifications</a></li>
+      </ul>
+    </aside>
+
+    <!-- Recommendations Stream -->
+    <main>
+      <div style="margin-bottom: 24px;">
+        <h2 style="font-size: 1.8rem; font-weight: 800; color: #0B2545;">Personalized Examination Recommendations</h2>
+        <p style="color: #64748B; font-size: 0.95rem;">
+          Ranked dynamically using your degree qualification, academic stream, career interests, and category preferences.
+        </p>
+      </div>
+
+      <!-- Mandatory Score Disclaimer Box -->
+      <div class="alert alert-info" style="font-size: 0.88rem; margin-bottom: 24px;">
+        <i class="fas fa-info-circle"></i>
+        <strong>About the Compatibility Score:</strong>
+        The score represents suitability based on your profile information and career preferences (Qualification: 30%, Stream: 25%, Interests: 25%, Preferred Category: 20%). <strong>It does NOT represent the probability of passing or getting selected.</strong>
+      </div>
+
+      {% if recommendations %}
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+          {% for r in recommendations %}
+            <div class="card" style="padding: 24px;">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+                <div style="flex: 1; min-width: 280px;">
+                  <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+                    <span class="badge badge-secondary">{{ r.exam.category_name }}</span>
+                    <span class="badge {{ 'badge-success' if r.eligibility.status == 'Eligible' else 'badge-warning' }}">
+                      {{ r.eligibility.status }}
+                    </span>
+                  </div>
+
+                  <h3 style="font-size: 1.25rem; font-weight: 700; color: #0B2545; margin-bottom: 4px;">
+                    <a href="{{ url_for('public.exam_details', slug_or_id=r.exam.slug or r.exam.id) }}">{{ r.exam.title }}</a>
+                  </h3>
+                  <div style="font-size: 0.88rem; color: #64748B; margin-bottom: 12px;">
+                    <i class="fas fa-university"></i> {{ r.exam.conducting_body }} &bull; Level: {{ r.exam.exam_level }}
+                  </div>
+
+                  <!-- Compatibility Breakdown List -->
+                  <div style="background: #F8FAFC; padding: 12px 16px; border-radius: 8px; border: 1px solid #E2E8F0; font-size: 0.85rem; margin-bottom: 14px;">
+                    <strong style="color: #0B2545;">Compatibility Basis:</strong>
+                    <ul style="padding-left: 20px; color: #334155; margin-top: 6px;">
+                      {% for det in r.compatibility.breakdown.details %}
+                        <li>{{ det }}</li>
+                      {% endfor %}
+                    </ul>
+                  </div>
+
+                  {% if r.upcoming_date %}
+                    <div style="font-size: 0.84rem; color: #DC2626; font-weight: 600;">
+                      <i class="far fa-calendar-alt"></i> Upcoming: {{ r.upcoming_date.event_name }} on {{ r.upcoming_date.event_date }} ({{ r.upcoming_date.date_type }})
+                    </div>
+                  {% endif %}
+                </div>
+
+                <!-- Right Match Score Card -->
+                <div style="text-align: center; min-width: 140px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 16px;">
+                  <div style="font-size: 2.2rem; font-weight: 800; color: #10B981; line-height: 1;">
+                    {{ r.compatibility.percentage }}%
+                  </div>
+                  <div style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: #64748B; margin-top: 4px;">
+                    Compatibility
+                  </div>
+
+                  <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 6px;">
+                    <a href="{{ url_for('public.exam_details', slug_or_id=r.exam.slug or r.exam.id) }}" class="btn btn-sm btn-primary">
+                      View Details
+                    </a>
+                    <button class="btn btn-sm btn-outline-primary btn-select-target" data-exam-id="{{ r.exam.id }}">
+                      Set as Target
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="card" style="text-align: center; padding: 40px;">
+          <p style="color: #64748B;">No matching examinations found. Try updating your profile details.</p>
+        </div>
+      {% endif %}
+    </main>
+  </div>
+</div>
+{% endblock %}

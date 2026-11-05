@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+{% block title %}Taking Test: {{ test.title }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 24px 20px 60px;">
+
+  <!-- Test Timer Bar -->
+  <div class="test-timer-bar">
+    <div>
+      <h3 style="font-size: 1.15rem; margin: 0; font-weight: 700; color: #FFF;">{{ test.title }}</h3>
+      <div style="font-size: 0.8rem; color: #94A3B8;">{{ test.exam_title }} &bull; Passing Score: {{ test.passing_percentage }}%</div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 14px;">
+      <div style="text-align: right;">
+        <div style="font-size: 0.72rem; text-transform: uppercase; color: #94A3B8; font-weight: 600;">Time Remaining</div>
+        <div id="timerDisplay" class="timer-digits">00:00</div>
+      </div>
+      <button id="btnSubmitTest" class="btn btn-sm btn-success" style="font-weight: 700;">
+        <i class="fas fa-check"></i> Submit Test
+      </button>
+    </div>
+  </div>
+
+  <!-- Runner Layout -->
+  <div class="test-layout" id="testRunnerContainer"
+       data-test-id="{{ test.id }}"
+       data-attempt-id="{{ attempt_id }}"
+       data-duration="{{ test.duration_minutes }}"
+       data-questions-json='{{ test.questions|tojson|safe }}'>
+
+    <!-- Main Question Box -->
+    <div class="question-box">
+      <div>
+        <div class="question-header">
+          <span id="currentQNumber" style="font-weight: 700; color: #0B2545;">Question 1</span>
+          <span id="questionMarks" class="badge badge-info">+1.0 / -0.25</span>
+        </div>
+
+        <div id="questionText" class="question-text">
+          Loading question text...
+        </div>
+
+        <div id="optionsContainer">
+          <!-- Dynamic options loaded via test_runner.js -->
+        </div>
+      </div>
+
+      <!-- Action Navigation Buttons -->
+      <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #F1F5F9; padding-top: 18px; margin-top: 20px;">
+        <button id="btnClearOption" class="btn btn-sm btn-secondary">
+          <i class="fas fa-eraser"></i> Clear Choice
+        </button>
+
+        <div style="display: flex; gap: 10px;">
+          <button id="btnPrevQ" class="btn btn-secondary">
+            <i class="fas fa-chevron-left"></i> Previous
+          </button>
+          <button id="btnNextQ" class="btn btn-primary">
+            Next <i class="fas fa-chevron-right"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Question Palette Sidebar -->
+    <aside class="palette-card">
+      <h4 style="font-size: 0.95rem; font-weight: 700; color: #0B2545; border-bottom: 1px solid #E2E8F0; padding-bottom: 8px;">
+        Question Palette
+      </h4>
+
+      <div id="paletteGrid" class="palette-grid">
+        <!-- Palette buttons loaded via test_runner.js -->
+      </div>
+
+      <div style="font-size: 0.78rem; color: #64748B; border-top: 1px solid #E2E8F0; padding-top: 12px;">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+          <span style="width: 14px; height: 14px; border-radius: 3px; background: #10B981; display: inline-block;"></span> Answered
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="width: 14px; height: 14px; border-radius: 3px; background: #F1F5F9; border: 1px solid #CBD5E1; display: inline-block;"></span> Unanswered
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- Submit Confirmation Modal -->
+<div class="modal-overlay" id="submitModal">
+  <div class="modal-content" style="max-width: 480px;">
+    <div class="modal-header">
+      <h4 class="modal-title"><i class="fas fa-question-circle text-primary"></i> Confirm Submission</h4>
+      <button class="modal-close" onclick="closeSubmitModal()">&times;</button>
+    </div>
+
+    <div id="submitModalSummary">
+      <!-- Loaded dynamically with answered & unanswered counts -->
+    </div>
+
+    <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+      <button type="button" class="btn btn-secondary" onclick="closeSubmitModal()">Resume Test</button>
+      <button type="button" id="btnConfirmSubmit" class="btn btn-success">
+        <i class="fas fa-check"></i> Finalize & Submit
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/test_runner.js') }}"></script>
+{% endblock %}

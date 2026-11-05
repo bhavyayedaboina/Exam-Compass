@@ -1,0 +1,272 @@
+{% extends 'base.html' %}
+{% block title %}Edit Exam: {{ exam.title }}{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 30px 20px 60px;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
+    <div>
+      <a href="{{ url_for('admin.exams_list') }}">&larr; Back to Examination Management</a>
+      <h1 style="font-size: 2rem; font-weight: 800; color: #0B2545; margin-top: 6px;">
+        Edit Examination: {{ exam.title }}
+      </h1>
+      <div style="font-size: 0.88rem; color: #64748B;">
+        Status: <span class="badge {{ 'badge-success' if exam.verification_status == 'Verified' else 'badge-warning' }}">{{ exam.verification_status }}</span>
+        {% if exam.last_verified_date %}&bull; Last Verified: {{ exam.last_verified_date }}{% endif %}
+      </div>
+    </div>
+
+    <!-- Verification Action Box -->
+    <div style="background: #FFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px 18px; box-shadow: var(--shadow-sm);">
+      <form method="POST" action="{{ url_for('admin.exam_verify', exam_id=exam.id) }}" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <label style="font-weight: 700; font-size: 0.85rem; color: #0B2545;">Verification Action:</label>
+        <select name="verification_status" class="form-control" style="width: auto; height: 36px; padding: 4px 10px; font-size: 0.85rem;">
+          <option value="Verified" {% if exam.verification_status == 'Verified' %}selected{% endif %}>Approve / Verified</option>
+          <option value="Pending" {% if exam.verification_status == 'Pending' %}selected{% endif %}>Mark Pending</option>
+          <option value="Outdated" {% if exam.verification_status == 'Outdated' %}selected{% endif %}>Mark Outdated</option>
+          <option value="Rejected" {% if exam.verification_status == 'Rejected' %}selected{% endif %}>Reject</option>
+        </select>
+        <input type="text" name="reason" class="form-control" placeholder="Reason for verification change..." required style="width: 220px; height: 36px; font-size: 0.85rem;">
+        <button type="submit" class="btn btn-sm btn-primary">Submit Status</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="grid-2" style="gap: 24px;">
+
+    <!-- Left Column: Basic Details & Eligibility -->
+    <div>
+      <!-- Basic Details Form -->
+      <div class="card" style="margin-bottom: 24px; padding: 24px;">
+        <h3 class="card-title"><i class="fas fa-edit text-primary"></i> Basic Exam Properties</h3>
+        <form method="POST" action="{{ url_for('admin.exam_edit', exam_id=exam.id) }}">
+          <input type="hidden" name="action" value="update_basic">
+
+          <div class="form-group">
+            <label class="form-label">Examination Title *</label>
+            <input type="text" name="title" class="form-control" value="{{ exam.title }}" required>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Conducting Body *</label>
+              <input type="text" name="conducting_body" class="form-control" value="{{ exam.conducting_body }}" required>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Category *</label>
+              <select name="category_id" class="form-control" required>
+                {% for cat in categories %}
+                  <option value="{{ cat.id }}" {% if cat.id == exam.category_id %}selected{% endif %}>{{ cat.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Level</label>
+              <select name="exam_level" class="form-control">
+                <option value="National" {% if exam.exam_level == 'National' %}selected{% endif %}>National</option>
+                <option value="State" {% if exam.exam_level == 'State' %}selected{% endif %}>State</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Difficulty</label>
+              <select name="difficulty_level" class="form-control">
+                <option value="Easy" {% if exam.difficulty_level == 'Easy' %}selected{% endif %}>Easy</option>
+                <option value="Medium" {% if exam.difficulty_level == 'Medium' %}selected{% endif %}>Medium</option>
+                <option value="Hard" {% if exam.difficulty_level == 'Hard' %}selected{% endif %}>Hard</option>
+                <option value="Very Hard" {% if exam.difficulty_level == 'Very Hard' %}selected{% endif %}>Very Hard</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea name="description" class="form-control" rows="3">{{ exam.description }}</textarea>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Official Website</label>
+              <input type="url" name="official_website" class="form-control" value="{{ exam.official_website or '' }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Notification URL</label>
+              <input type="url" name="notification_url" class="form-control" value="{{ exam.notification_url or '' }}">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Application URL</label>
+            <input type="url" name="application_url" class="form-control" value="{{ exam.application_url or '' }}">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Benefits & Career Scope</label>
+            <textarea name="benefits_career" class="form-control" rows="2">{{ exam.benefits_career or '' }}</textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary">Update Basic Information</button>
+        </form>
+      </div>
+
+      <!-- Eligibility Criteria Form -->
+      <div class="card" style="padding: 24px;">
+        <h3 class="card-title"><i class="fas fa-id-card text-primary"></i> Eligibility Engine Criteria</h3>
+        <form method="POST" action="{{ url_for('admin.exam_edit', exam_id=exam.id) }}">
+          <input type="hidden" name="action" value="update_eligibility">
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Minimum Age</label>
+              <input type="number" name="min_age" class="form-control" placeholder="e.g. 21" value="{{ eligibility.min_age if eligibility else '' }}">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Maximum Age (General)</label>
+              <input type="number" name="max_age" class="form-control" placeholder="e.g. 32" value="{{ eligibility.max_age if eligibility else '' }}">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Minimum Educational Qualification</label>
+            <select name="min_qualification" class="form-control">
+              <option value="">None / Open</option>
+              <option value="10th" {% if eligibility and eligibility.min_qualification == '10th' %}selected{% endif %}>10th</option>
+              <option value="12th" {% if eligibility and eligibility.min_qualification == '12th' %}selected{% endif %}>12th</option>
+              <option value="Diploma" {% if eligibility and eligibility.min_qualification == 'Diploma' %}selected{% endif %}>Diploma</option>
+              <option value="Bachelor" {% if eligibility and eligibility.min_qualification == 'Bachelor' %}selected{% endif %}>Bachelor Degree</option>
+              <option value="Master" {% if eligibility and eligibility.min_qualification == 'Master' %}selected{% endif %}>Master Degree</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Eligible Streams</label>
+            <input type="text" name="eligible_streams" class="form-control" placeholder="e.g. Computer Science, IT, Any Graduate" value="{{ eligibility.eligible_streams if eligibility else '' }}">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Category Age Relaxations (JSON)</label>
+            <input type="text" name="category_relaxations_json" class="form-control" placeholder='{"OBC": 3, "SC": 5, "ST": 5}' value="{{ eligibility.category_relaxations_json if eligibility else '' }}">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Specific Eligibility Notes</label>
+            <textarea name="notes" class="form-control" rows="2">{{ eligibility.notes if eligibility else '' }}</textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary">Update Eligibility Criteria</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Right Column: Syllabus, Important Dates, Stages -->
+    <div>
+      <!-- Subjects & Topics Manager -->
+      <div class="card" style="margin-bottom: 24px; padding: 24px;">
+        <h3 class="card-title"><i class="fas fa-book text-primary"></i> Syllabus Subjects & Topics</h3>
+
+        <!-- Add Subject Form -->
+        <form method="POST" action="{{ url_for('admin.exam_edit', exam_id=exam.id) }}" style="background: #F8FAFC; padding: 14px; border-radius: 6px; border: 1px solid #E2E8F0; margin-bottom: 16px;">
+          <input type="hidden" name="action" value="add_subject">
+          <div style="font-weight: 700; font-size: 0.88rem; margin-bottom: 8px; color: #0B2545;">+ Add New Subject</div>
+          <div class="grid-3" style="gap: 8px;">
+            <input type="text" name="subject_name" class="form-control" placeholder="Subject Name *" required>
+            <input type="text" name="subject_code" class="form-control" placeholder="Code (e.g. OS)">
+            <input type="number" name="weightage_marks" class="form-control" placeholder="Weightage Marks">
+          </div>
+          <button type="submit" class="btn btn-sm btn-primary" style="margin-top: 8px;">Add Subject</button>
+        </form>
+
+        <!-- Existing Subjects & Add Topic -->
+        {% for sub in subjects %}
+          <div style="border: 1px solid #E2E8F0; border-radius: 6px; padding: 12px; margin-bottom: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <strong style="color: #0B2545;">{{ sub.name }} {% if sub.code %}({{ sub.code }}){% endif %}</strong>
+              <span class="badge badge-info">{{ sub.topics|length }} topics</span>
+            </div>
+
+            <!-- Topics List -->
+            <ul style="padding-left: 20px; font-size: 0.84rem; color: #475569; margin-bottom: 10px;">
+              {% for top in sub.topics %}
+                <li><strong>{{ top.name }}</strong> ({{ top.estimated_hours }}h, {{ top.difficulty }})</li>
+              {% else %}
+                <li><em>No sub-topics recorded yet.</em></li>
+              {% endfor %}
+            </ul>
+
+            <!-- Add Topic to this Subject -->
+            <form method="POST" action="{{ url_for('admin.exam_edit', exam_id=exam.id) }}" style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <input type="hidden" name="action" value="add_topic">
+              <input type="hidden" name="subject_id" value="{{ sub.id }}">
+              <input type="text" name="topic_name" class="form-control" placeholder="New Sub-Topic Name *" required style="flex: 2; height: 34px; font-size: 0.82rem;">
+              <input type="number" name="estimated_hours" class="form-control" placeholder="Hours" value="4" style="width: 70px; height: 34px; font-size: 0.82rem;">
+              <select name="topic_difficulty" class="form-control" style="width: 100px; height: 34px; font-size: 0.82rem;">
+                <option value="Easy">Easy</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="Hard">Hard</option>
+              </select>
+              <button type="submit" class="btn btn-sm btn-secondary">+ Topic</button>
+            </form>
+          </div>
+        {% endfor %}
+      </div>
+
+      <!-- Dates Manager -->
+      <div class="card" style="margin-bottom: 24px; padding: 24px;">
+        <h3 class="card-title"><i class="far fa-calendar-alt text-primary"></i> Important Exam Dates</h3>
+
+        <!-- Add Date Form -->
+        <form method="POST" action="{{ url_for('admin.exam_edit', exam_id=exam.id) }}" style="margin-bottom: 16px; background: #F8FAFC; padding: 12px; border-radius: 6px;">
+          <input type="hidden" name="action" value="add_date">
+          <div class="grid-3" style="gap: 8px;">
+            <input type="text" name="event_name" class="form-control" placeholder="Event (e.g. Exam Date) *" required>
+            <input type="date" name="event_date" class="form-control" required>
+            <select name="date_type" class="form-control">
+              <option value="Confirmed">Confirmed</option>
+              <option value="Tentative" selected>Tentative</option>
+              <option value="Expected">Expected</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-sm btn-primary" style="margin-top: 8px;">+ Add Date</button>
+        </form>
+
+        <ul style="padding-left: 20px; font-size: 0.85rem; color: #334155;">
+          {% for d in dates %}
+            <li style="margin-bottom: 4px;"><strong>{{ d.event_name }}:</strong> {{ d.event_date }} ({{ d.date_type }})</li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <!-- Selection Stages Manager -->
+      <div class="card" style="padding: 24px;">
+        <h3 class="card-title"><i class="fas fa-route text-primary"></i> Selection Stages Timeline</h3>
+
+        <!-- Add Stage Form -->
+        <form method="POST" action="{{ url_for('admin.exam_edit', exam_id=exam.id) }}" style="margin-bottom: 16px; background: #F8FAFC; padding: 12px; border-radius: 6px;">
+          <input type="hidden" name="action" value="add_stage">
+          <div class="grid-3" style="gap: 8px;">
+            <input type="number" name="stage_order" class="form-control" placeholder="Order (1, 2...)" value="{{ stages|length + 1 }}" required>
+            <input type="text" name="stage_name" class="form-control" placeholder="Stage Name *" required>
+            <select name="stage_mode" class="form-control">
+              <option value="Online CBT">Online CBT</option>
+              <option value="Offline Pen & Paper">Offline Pen & Paper</option>
+              <option value="Interview">Interview</option>
+              <option value="Skill Test">Skill / Typing Test</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-sm btn-primary" style="margin-top: 8px;">+ Add Selection Stage</button>
+        </form>
+
+        <ol style="padding-left: 20px; font-size: 0.85rem; color: #334155;">
+          {% for s in stages %}
+            <li><strong>{{ s.stage_name }}</strong> ({{ s.mode }})</li>
+          {% endfor %}
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

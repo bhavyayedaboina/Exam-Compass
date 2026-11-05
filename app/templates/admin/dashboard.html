@@ -1,0 +1,203 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="admin-layout">
+
+    <!-- Admin Sidebar Navigation -->
+    <aside class="admin-sidebar">
+      <div style="padding: 10px 12px 16px; border-bottom: 1px solid var(--border-light); margin-bottom: 12px;">
+        <span class="badge badge-info" style="font-size: 0.72rem; text-transform: uppercase;">
+          {{ session.get('role', '').replace('_', ' ').title() }}
+        </span>
+        <h4 style="font-size: 0.95rem; color: #0B2545; font-weight: 700; margin-top: 6px;">
+          {{ session.get('full_name') }}
+        </h4>
+      </div>
+
+      <ul class="admin-menu">
+        <li class="admin-menu-header">Overview</li>
+        <li class="admin-menu-item active">
+          <a href="{{ url_for('admin.dashboard') }}"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+        </li>
+
+        <li class="admin-menu-header">Content Management</li>
+        <li class="admin-menu-item">
+          <a href="{{ url_for('admin.exams_list') }}">
+            <i class="fas fa-book-open"></i> Examinations
+            {% if pending_verifications > 0 %}
+              <span class="admin-badge-count">{{ pending_verifications }}</span>
+            {% endif %}
+          </a>
+        </li>
+        <li class="admin-menu-item">
+          <a href="{{ url_for('admin.resources_list') }}">
+            <i class="fas fa-file-pdf"></i> Resources & PYQs
+            {% if pending_reports > 0 %}
+              <span class="admin-badge-count">{{ pending_reports }}</span>
+            {% endif %}
+          </a>
+        </li>
+        <li class="admin-menu-item">
+          <a href="{{ url_for('admin.tests_list') }}"><i class="fas fa-tasks"></i> Mock Tests</a>
+        </li>
+
+        <li class="admin-menu-header">Student & Community</li>
+        {% if session.get('role') == 'super_admin' %}
+          <li class="admin-menu-item">
+            <a href="{{ url_for('admin.students_list') }}"><i class="fas fa-user-graduate"></i> Students</a>
+          </li>
+        {% endif %}
+        <li class="admin-menu-item">
+          <a href="{{ url_for('admin.feedback_list') }}">
+            <i class="fas fa-comments"></i> Student Feedback
+            {% if pending_feedback > 0 %}
+              <span class="admin-badge-count">{{ pending_feedback }}</span>
+            {% endif %}
+          </a>
+        </li>
+
+        {% if session.get('role') == 'super_admin' %}
+          <li class="admin-menu-header">Administration</li>
+          <li class="admin-menu-item">
+            <a href="{{ url_for('admin.admin_invitations') }}"><i class="fas fa-user-shield"></i> Admins & Invites</a>
+          </li>
+          <li class="admin-menu-item">
+            <a href="{{ url_for('admin.activity_logs') }}"><i class="fas fa-shield-alt"></i> Activity Logs</a>
+          </li>
+        {% endif %}
+      </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main>
+      <div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+        <div>
+          <h1 style="font-size: 2rem; font-weight: 800; color: #0B2545; margin-bottom: 4px;">
+            Administrative Control Center
+          </h1>
+          <p style="color: #64748B; font-size: 0.92rem;">
+            Real-time verification metrics, user statistics, and moderation tools.
+          </p>
+        </div>
+
+        <div style="display: flex; gap: 8px;">
+          <a href="{{ url_for('admin.exam_create') }}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Add New Exam
+          </a>
+          <button class="btn btn-outline-primary" onclick="document.getElementById('broadcastModal').classList.add('active')">
+            <i class="fas fa-bullhorn"></i> Broadcast Alert
+          </button>
+        </div>
+      </div>
+
+      <!-- Real-Time Metrics -->
+      <div class="grid-4" style="margin-bottom: 24px;">
+        <div class="card" style="padding: 18px;">
+          <div style="font-size: 0.8rem; text-transform: uppercase; color: #64748B; font-weight: 600;">Registered Students</div>
+          <div style="font-size: 2rem; font-weight: 800; color: #0B2545; margin: 4px 0;">{{ total_students }}</div>
+          <div style="font-size: 0.78rem; color: #10B981;"><i class="fas fa-user-check"></i> {{ active_students }} Active Accounts</div>
+        </div>
+
+        <div class="card" style="padding: 18px;">
+          <div style="font-size: 0.8rem; text-transform: uppercase; color: #64748B; font-weight: 600;">Examinations</div>
+          <div style="font-size: 2rem; font-weight: 800; color: #0B2545; margin: 4px 0;">{{ total_exams }}</div>
+          <div style="font-size: 0.78rem; color: #D97706;"><i class="fas fa-clock"></i> {{ pending_verifications }} Pending Verification</div>
+        </div>
+
+        <div class="card" style="padding: 18px;">
+          <div style="font-size: 0.8rem; text-transform: uppercase; color: #64748B; font-weight: 600;">Learning Resources</div>
+          <div style="font-size: 2rem; font-weight: 800; color: #0B2545; margin: 4px 0;">{{ total_resources }}</div>
+          <div style="font-size: 0.78rem; color: #EF4444;"><i class="fas fa-flag"></i> {{ pending_reports }} Reported Links</div>
+        </div>
+
+        <div class="card" style="padding: 18px;">
+          <div style="font-size: 0.8rem; text-transform: uppercase; color: #64748B; font-weight: 600;">Published Mock Tests</div>
+          <div style="font-size: 2rem; font-weight: 800; color: #0B2545; margin: 4px 0;">{{ total_tests }}</div>
+          <div style="font-size: 0.78rem; color: #3B82F6;"><i class="fas fa-comments"></i> {{ pending_feedback }} Pending Feedback</div>
+        </div>
+      </div>
+
+      <!-- Actionable Pending Verification Banner if any -->
+      {% if pending_verifications > 0 or pending_reports > 0 %}
+        <div class="card" style="background: #FFFBEB; border-color: #FDE68A; margin-bottom: 24px; padding: 18px;">
+          <h4 style="color: #92400E; font-size: 1rem; font-weight: 700; margin-bottom: 6px;">
+            <i class="fas fa-exclamation-triangle"></i> Administrative Actions Requiring Attention:
+          </h4>
+          <ul style="padding-left: 20px; font-size: 0.88rem; color: #78350F;">
+            {% if pending_verifications > 0 %}
+              <li><strong>{{ pending_verifications }}</strong> examination records are pending official verification. <a href="{{ url_for('admin.exams_list') }}">Review Examinations &rarr;</a></li>
+            {% endif %}
+            {% if pending_reports > 0 %}
+              <li><strong>{{ pending_reports }}</strong> broken link reports submitted by students. <a href="{{ url_for('admin.resources_list') }}">Resolve Reports &rarr;</a></li>
+            {% endif %}
+          </ul>
+        </div>
+      {% endif %}
+
+      <!-- Recent Administrative Activity Feed -->
+      <div class="card" style="padding: 24px;">
+        <div class="card-header">
+          <h3 class="card-title"><i class="fas fa-history text-primary"></i> Recent Administrative Audit Logs</h3>
+          {% if session.get('role') == 'super_admin' %}
+            <a href="{{ url_for('admin.activity_logs') }}" style="font-size: 0.82rem;">View Full Log</a>
+          {% endif %}
+        </div>
+
+        {% if recent_activities %}
+          <ul class="activity-feed">
+            {% for act in recent_activities %}
+              <li class="activity-item">
+                <div class="activity-avatar"><i class="fas fa-user-shield"></i></div>
+                <div class="activity-details" style="flex: 1;">
+                  <h5>{{ act.admin_name or 'System' }} &bull; <span class="badge badge-secondary" style="font-size: 0.7rem;">{{ act.action }}</span></h5>
+                  <p>{{ act.details or 'Action logged.' }}</p>
+                  <span class="activity-time">{{ act.created_at }} &bull; IP: {{ act.ip_address }}</span>
+                </div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p style="color: #64748B; text-align: center; padding: 20px;">No recent administrative activities.</p>
+        {% endif %}
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Broadcast Announcement Modal -->
+<div class="modal-overlay" id="broadcastModal">
+  <div class="modal-content" style="max-width: 500px;">
+    <div class="modal-header">
+      <h4 class="modal-title"><i class="fas fa-bullhorn text-primary"></i> Broadcast Announcement</h4>
+      <button class="modal-close" onclick="document.getElementById('broadcastModal').classList.remove('active')">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('admin.broadcast_announcement') }}">
+      <div class="form-group">
+        <label class="form-label">Notification Title *</label>
+        <input type="text" name="title" class="form-control" placeholder="e.g. Important Date Update" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Message Content *</label>
+        <textarea name="message" class="form-control" rows="4" placeholder="Message details sent to all students..." required></textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Action URL (Optional)</label>
+        <input type="text" name="action_url" class="form-control" placeholder="e.g. /discovery or /exam/1">
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('broadcastModal').classList.remove('active')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Dispatch Announcement</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

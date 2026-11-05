@@ -1,0 +1,177 @@
+{% extends 'base.html' %}
+{% block title %}Performance Analysis{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 30px 20px 60px;">
+  <div style="margin-bottom: 24px;">
+    <h1 style="font-size: 2.2rem; font-weight: 800; color: #0B2545; margin-bottom: 6px;">
+      <i class="fas fa-chart-line text-primary"></i> Preparation Performance Analysis
+    </h1>
+    <p style="color: #64748B; font-size: 0.95rem;">
+      Data-driven accuracy breakdown, weak subject identification, and tailored revision insights.
+    </p>
+  </div>
+
+  {% if analytics.has_data %}
+    <!-- Key Aggregate Metrics -->
+    <div class="grid-4" style="margin-bottom: 28px;">
+      <div class="stat-widget">
+        <div class="stat-icon blue"><i class="fas fa-tasks"></i></div>
+        <div class="stat-info">
+          <h3>{{ analytics.total_attempts }}</h3>
+          <p>Completed Tests</p>
+        </div>
+      </div>
+
+      <div class="stat-widget">
+        <div class="stat-icon green"><i class="fas fa-percent"></i></div>
+        <div class="stat-info">
+          <h3>{{ analytics.avg_percentage }}%</h3>
+          <p>Average Score</p>
+        </div>
+      </div>
+
+      <div class="stat-widget">
+        <div class="stat-icon purple"><i class="fas fa-bullseye"></i></div>
+        <div class="stat-info">
+          <h3>{{ analytics.avg_accuracy }}%</h3>
+          <p>Overall Accuracy</p>
+        </div>
+      </div>
+
+      <div class="stat-widget">
+        <div class="stat-icon amber"><i class="fas fa-exclamation-triangle"></i></div>
+        <div class="stat-info">
+          <h3>{{ analytics.weak_subjects|length }}</h3>
+          <p>Weak Subjects Flagged</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recommendations & Insights Banner -->
+    <div class="card" style="margin-bottom: 24px; padding: 22px; border-left: 5px solid #2563EB;">
+      <h3 style="font-size: 1.15rem; color: #0B2545; font-weight: 700; margin-bottom: 12px;">
+        <i class="fas fa-lightbulb text-amber"></i> Actionable Practice & Revision Insights
+      </h3>
+      <ul style="padding-left: 20px; font-size: 0.92rem; color: #334155; line-height: 1.7;">
+        {% for rec in analytics.recommendations %}
+          <li>{{ rec }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <!-- Strong vs Weak Subjects -->
+    <div class="grid-2" style="margin-bottom: 28px;">
+      <!-- Weak Areas -->
+      <div class="card">
+        <h3 class="card-title" style="color: #991B1B;">
+          <i class="fas fa-arrow-down text-danger"></i> Subjects Requiring Improvement (<50% Accuracy)
+        </h3>
+        {% if analytics.weak_subjects %}
+          <div style="display: flex; flex-direction: column; gap: 12px;">
+            {% for ws in analytics.weak_subjects %}
+              <div style="background: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px; padding: 14px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                  <strong style="color: #991B1B;">{{ ws.subject_name }}</strong>
+                  <span class="badge badge-danger">{{ ws.accuracy }}% Accuracy</span>
+                </div>
+                <div style="font-size: 0.8rem; color: #7F1D1D;">
+                  {{ ws.correct_questions }} correct out of {{ ws.total_questions }} questions attempted
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div style="text-align: center; padding: 20px; color: #065F46;">
+            <i class="fas fa-check-circle fa-2x" style="color: #10B981; margin-bottom: 8px;"></i>
+            <p>No critical weak subjects detected below the 50% accuracy threshold.</p>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Strong Areas -->
+      <div class="card">
+        <h3 class="card-title" style="color: #065F46;">
+          <i class="fas fa-arrow-up text-success"></i> Strong Subjects (&ge;70% Accuracy)
+        </h3>
+        {% if analytics.strong_subjects %}
+          <div style="display: flex; flex-direction: column; gap: 12px;">
+            {% for ss in analytics.strong_subjects %}
+              <div style="background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 8px; padding: 14px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                  <strong style="color: #065F46;">{{ ss.subject_name }}</strong>
+                  <span class="badge badge-success">{{ ss.accuracy }}% Accuracy</span>
+                </div>
+                <div style="font-size: 0.8rem; color: #047857;">
+                  {{ ss.correct_questions }} correct out of {{ ss.total_questions }} questions attempted
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="color: #64748B; padding: 20px; text-align: center;">Attempt more subject questions to establish verified strength trends.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Full Subject Accuracy Breakdown Table -->
+    <div class="card" style="margin-bottom: 28px; padding: 24px;">
+      <h3 class="card-title"><i class="fas fa-table text-primary"></i> Subject-Wise Accuracy Breakdown</h3>
+
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Subject Name</th>
+              <th>Questions Attempted</th>
+              <th>Correct Answers</th>
+              <th>Accuracy Rate</th>
+              <th>Proficiency Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for sb in analytics.subject_breakdown %}
+              <tr>
+                <td style="font-weight: 600; color: #0B2545;">{{ sb.subject_name }}</td>
+                <td>{{ sb.total_questions }}</td>
+                <td>{{ sb.correct_questions }}</td>
+                <td>
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <div class="compat-progress" style="width: 120px; margin: 0;">
+                      <div class="compat-bar" style="width: {{ sb.accuracy }}%;"></div>
+                    </div>
+                    <strong>{{ sb.accuracy }}%</strong>
+                  </div>
+                </td>
+                <td>
+                  {% if sb.accuracy >= 70 %}
+                    <span class="badge badge-success">High Proficiency</span>
+                  {% elif sb.accuracy >= 50 %}
+                    <span class="badge badge-info">Moderate</span>
+                  {% else %}
+                    <span class="badge badge-danger">Needs Focus</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  {% else %}
+    <div class="card" style="text-align: center; padding: 60px 20px;">
+      <i class="fas fa-chart-pie fa-3x" style="color: #94A3B8; margin-bottom: 14px;"></i>
+      <h3 style="color: #0B2545; margin-bottom: 8px;">No Test Attempt Data Yet</h3>
+      <p style="color: #64748B; max-width: 500px; margin: 0 auto 20px;">
+        Attempt subject quizzes or full-length mock tests to generate your performance metrics and weak area detections.
+      </p>
+      <a href="{{ url_for('student.tests') }}" class="btn btn-primary btn-lg">Explore Available Mock Tests</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

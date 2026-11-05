@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% block title %}Eligible Examinations{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="student-sidebar">
+      <ul class="student-menu">
+        <li class="student-menu-item"><a href="{{ url_for('student.dashboard') }}"><i class="fas fa-th-large"></i> Dashboard Overview</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.profile') }}"><i class="fas fa-user-edit"></i> My Profile</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.recommendations') }}"><i class="fas fa-magic"></i> Recommendations</a></li>
+        <li class="student-menu-item active"><a href="{{ url_for('student.eligible_exams') }}"><i class="fas fa-user-check"></i> Eligible Exams</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.saved_exams') }}"><i class="fas fa-bookmark"></i> Saved & Target Exams</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.comparison') }}"><i class="fas fa-columns"></i> Exam Comparison</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.study_planner') }}"><i class="fas fa-calendar-alt"></i> Study Planner</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.resources') }}"><i class="fas fa-folder-open"></i> Learning Resources</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.tests') }}"><i class="fas fa-pencil-alt"></i> Mock Tests</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.performance') }}"><i class="fas fa-chart-line"></i> Performance Analytics</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.notifications') }}"><i class="fas fa-bell"></i> Notifications</a></li>
+      </ul>
+    </aside>
+
+    <main>
+      <div style="margin-bottom: 24px;">
+        <h2 style="font-size: 1.8rem; font-weight: 800; color: #0B2545;">Eligibility Checker Results</h2>
+        <p style="color: #64748B; font-size: 0.95rem;">
+          Verified against official minimum qualifications, degree streams, age limits, and category concessions.
+        </p>
+      </div>
+
+      <!-- Confirmed Eligible Examinations -->
+      <div class="card" style="margin-bottom: 24px; padding: 24px;">
+        <div class="card-header">
+          <h3 class="card-title" style="color: #065F46;">
+            <i class="fas fa-check-circle text-success"></i> Confirmed Eligible Examinations ({{ eligible|length }})
+          </h3>
+        </div>
+
+        {% if eligible %}
+          <div class="grid-2">
+            {% for r in eligible %}
+              <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 16px;">
+                <span class="badge badge-success" style="margin-bottom: 6px;"><i class="fas fa-check"></i> Eligible</span>
+                <h4 style="font-size: 1.05rem; font-weight: 700; color: #0B2545; margin-bottom: 4px;">
+                  <a href="{{ url_for('public.exam_details', slug_or_id=r.exam.slug or r.exam.id) }}">{{ r.exam.title }}</a>
+                </h4>
+                <p style="font-size: 0.85rem; color: #64748B; margin-bottom: 10px;">{{ r.exam.conducting_body }}</p>
+
+                <div style="font-size: 0.8rem; color: #334155; margin-bottom: 12px;">
+                  {% for s in r.eligibility.criteria_satisfied %}
+                    <div><i class="fas fa-check text-success" style="font-size: 0.75rem;"></i> {{ s }}</div>
+                  {% endfor %}
+                </div>
+
+                <div style="display: flex; gap: 6px;">
+                  <a href="{{ url_for('public.exam_details', slug_or_id=r.exam.slug or r.exam.id) }}" class="btn btn-sm btn-primary">View Details</a>
+                  <button class="btn btn-sm btn-outline-primary btn-select-target" data-exam-id="{{ r.exam.id }}">Set Target</button>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="color: #64748B; font-size: 0.9rem;">No confirmed eligible examinations found. Check the "More Information Required" section below or update your profile.</p>
+        {% endif %}
+      </div>
+
+      <!-- More Information Required Section -->
+      <div class="card" style="padding: 24px;">
+        <div class="card-header">
+          <h3 class="card-title" style="color: #D97706;">
+            <i class="fas fa-info-circle text-warning"></i> More Information Required ({{ more_info|length }})
+          </h3>
+        </div>
+        <p style="font-size: 0.85rem; color: #64748B; margin-bottom: 16px;">
+          Strict Business Rule: A confirmed eligibility result is never displayed when official criteria are unverified/pending or your profile is missing essential inputs.
+        </p>
+
+        {% if more_info %}
+          <div style="display: flex; flex-direction: column; gap: 14px;">
+            {% for r in more_info %}
+              <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px;">
+                  <div>
+                    <span class="badge badge-warning" style="margin-bottom: 6px;">More Information Required</span>
+                    <h4 style="font-size: 1rem; font-weight: 700; color: #0B2545; margin-bottom: 4px;">
+                      <a href="{{ url_for('public.exam_details', slug_or_id=r.exam.slug or r.exam.id) }}">{{ r.exam.title }}</a>
+                    </h4>
+                    <p style="font-size: 0.84rem; color: #78350F; margin-bottom: 8px;">{{ r.eligibility.summary }}</p>
+
+                    {% if r.eligibility.missing_info %}
+                      <div style="font-size: 0.8rem; color: #92400E; margin-bottom: 6px;">
+                        <strong>Missing from your profile:</strong>
+                        <ul style="padding-left: 18px;">
+                          {% for m in r.eligibility.missing_info %}
+                            <li>{{ m }}</li>
+                          {% endfor %}
+                        </ul>
+                      </div>
+                    {% endif %}
+
+                    {% if r.eligibility.pending_or_outdated %}
+                      <div style="font-size: 0.8rem; color: #B45309;">
+                        <strong>Pending verification items:</strong>
+                        <ul style="padding-left: 18px;">
+                          {% for p in r.eligibility.pending_or_outdated %}
+                            <li>{{ p }}</li>
+                          {% endfor %}
+                        </ul>
+                      </div>
+                    {% endif %}
+                  </div>
+
+                  <div>
+                    <a href="{{ url_for('student.profile') }}" class="btn btn-sm btn-outline-primary">Complete Profile</a>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="color: #64748B;">No unverified or incomplete eligibility records.</p>
+        {% endif %}
+      </div>
+    </main>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+{% block title %}Test Result: {{ review.test_title }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 30px 20px 60px; max-width: 960px;">
+
+  <!-- Summary Banner Card -->
+  <div class="card" style="margin-bottom: 28px; padding: 28px; border-top: 6px solid {{ '#10B981' if review.percentage >= review.passing_percentage else '#EF4444' }};">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+      <div>
+        <span class="badge {{ 'badge-success' if review.percentage >= review.passing_percentage else 'badge-danger' }}" style="font-size: 0.82rem; margin-bottom: 6px;">
+          {{ 'PASSED' if review.percentage >= review.passing_percentage else 'NEEDS IMPROVEMENT' }}
+        </span>
+        <h1 style="font-size: 1.8rem; color: #0B2545; font-weight: 800; margin-bottom: 4px;">{{ review.test_title }}</h1>
+        <p style="font-size: 0.88rem; color: #64748B;">
+          {{ review.exam_title }} &bull; Completed on {{ review.completed_at }}
+        </p>
+      </div>
+
+      <!-- Score Box -->
+      <div style="text-align: right; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 16px 24px;">
+        <div style="font-size: 2.2rem; font-weight: 800; color: #0B2545; line-height: 1;">
+          {{ review.score }} <span style="font-size: 1.2rem; font-weight: 500; color: #64748B;">/ {{ review.total_marks }}</span>
+        </div>
+        <div style="font-size: 0.85rem; font-weight: 700; color: {{ '#10B981' if review.percentage >= review.passing_percentage else '#EF4444' }}; margin-top: 4px;">
+          {{ review.percentage }}% Score &bull; {{ review.accuracy }}% Accuracy
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Stat Chips -->
+    <div style="display: flex; gap: 20px; border-top: 1px solid #F1F5F9; padding-top: 18px; margin-top: 20px; flex-wrap: wrap; font-size: 0.88rem;">
+      <div><i class="far fa-clock text-primary"></i> Time Spent: <strong>{{ review.time_taken_seconds // 60 }}m {{ review.time_taken_seconds % 60 }}s</strong></div>
+      <div><i class="fas fa-bullseye text-primary"></i> Passing Benchmark: <strong>{{ review.passing_percentage }}%</strong></div>
+    </div>
+  </div>
+
+  <!-- Detailed Review Questions -->
+  <div style="margin-bottom: 24px;">
+    <h3 style="font-size: 1.3rem; color: #0B2545; font-weight: 700; margin-bottom: 16px;">
+      <i class="fas fa-list-check text-primary"></i> Question-by-Question Detailed Review
+    </h3>
+
+    <div style="display: flex; flex-direction: column; gap: 18px;">
+      {% for q in review.review_questions %}
+        <div class="card" style="padding: 22px; border-left: 4px solid {{ '#10B981' if q.is_correct else ('#EF4444' if q.selected_option_id else '#94A3B8') }};">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-weight: 700; color: #0B2545;">Question {{ loop.index }}</span>
+              {% if q.subject_name %}<span class="badge badge-secondary">{{ q.subject_name }}</span>{% endif %}
+            </div>
+
+            <div>
+              {% if q.is_correct %}
+                <span class="badge badge-success"><i class="fas fa-check"></i> Correct (+{{ q.marks_awarded }})</span>
+              {% elif q.selected_option_id %}
+                <span class="badge badge-danger"><i class="fas fa-times"></i> Incorrect ({{ q.marks_awarded }})</span>
+              {% else %}
+                <span class="badge badge-secondary">Unattempted (0.0)</span>
+              {% endif %}
+            </div>
+          </div>
+
+          <p style="font-size: 1.05rem; font-weight: 500; color: #1E293B; margin-bottom: 16px;">
+            {{ q.question_text }}
+          </p>
+
+          <!-- Options Breakdown -->
+          <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px;">
+            {% for opt in q.options %}
+              {% set is_student_choice = (opt.id == q.selected_option_id) %}
+              {% set is_correct_choice = (opt.is_correct == 1) %}
+
+              <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 6px; font-size: 0.92rem; border: 1px solid
+                {% if is_correct_choice %}#10B981; background: #ECFDF5;
+                {% elif is_student_choice and not is_correct_choice %}#EF4444; background: #FEF2F2;
+                {% else %}#E2E8F0; background: #FFF;{% endif %}">
+
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span style="font-weight: 700; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 0.8rem;
+                    background: {{ '#10B981; color: #FFF' if is_correct_choice else ('#EF4444; color: #FFF' if is_student_choice else '#F1F5F9') }};">
+                    {{ opt.option_letter }}
+                  </span>
+                  <span>{{ opt.option_text }}</span>
+                </div>
+
+                <div>
+                  {% if is_correct_choice %}
+                    <span style="font-size: 0.75rem; font-weight: 700; color: #065F46;"><i class="fas fa-check"></i> Correct Answer</span>
+                  {% elif is_student_choice %}
+                    <span style="font-size: 0.75rem; font-weight: 700; color: #991B1B;"><i class="fas fa-times"></i> Your Choice</span>
+                  {% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+
+          <!-- Explanation Box -->
+          {% if q.explanation %}
+            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 12px 14px; font-size: 0.88rem;">
+              <strong style="color: #0B2545;"><i class="fas fa-lightbulb text-amber"></i> Explanation:</strong>
+              <div style="color: #475569; margin-top: 4px; line-height: 1.5;">{{ q.explanation }}</div>
+            </div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div style="display: flex; justify-content: center; gap: 14px; margin-top: 30px;">
+    <a href="{{ url_for('student.tests') }}" class="btn btn-secondary btn-lg">
+      <i class="fas fa-arrow-left"></i> Back to Mock Tests
+    </a>
+    <a href="{{ url_for('student.performance') }}" class="btn btn-primary btn-lg">
+      <i class="fas fa-chart-line"></i> View Overall Analytics
+    </a>
+  </div>
+</div>
+{% endblock %}

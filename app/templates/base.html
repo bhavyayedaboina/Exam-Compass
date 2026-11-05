@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Home{% endblock %} | {{ APP_NAME }}</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+  <!-- Main Site Navigation -->
+  <header class="site-header {% if session.get('role') in ['super_admin', 'exam_admin', 'content_admin'] %}admin-nav{% endif %}">
+    <div class="container">
+      <nav class="navbar">
+        <a href="{% if session.get('role') in ['super_admin', 'exam_admin', 'content_admin'] %}{{ url_for('admin.dashboard') }}{% else %}{{ url_for('public.index') }}{% endif %}" class="brand-logo">
+          <i class="fas fa-compass"></i>
+          <div>
+            <span>{{ APP_NAME }}</span>
+            <span class="brand-tagline">{{ APP_TAGLINE }}</span>
+          </div>
+        </a>
+
+        <button class="mobile-toggle" id="mobileToggle" aria-label="Toggle Navigation">
+          <i class="fas fa-bars"></i>
+        </button>
+
+        <ul class="nav-links" id="navLinks">
+          {% if session.get('role') in ['super_admin', 'exam_admin', 'content_admin'] %}
+            <!-- Admin Navigation -->
+            <li><a href="{{ url_for('admin.dashboard') }}" class="nav-link"><i class="fas fa-tachometer-alt"></i> Admin Dashboard</a></li>
+            <li><a href="{{ url_for('admin.exams_list') }}" class="nav-link"><i class="fas fa-book-open"></i> Exams</a></li>
+            <li><a href="{{ url_for('admin.resources_list') }}" class="nav-link"><i class="fas fa-file-pdf"></i> Resources</a></li>
+            <li><a href="{{ url_for('admin.tests_list') }}" class="nav-link"><i class="fas fa-tasks"></i> Mock Tests</a></li>
+            <li><a href="{{ url_for('public.index') }}" class="nav-link" target="_blank"><i class="fas fa-external-link-alt"></i> View Public Site</a></li>
+          {% else %}
+            <!-- Public / Student Navigation -->
+            <li><a href="{{ url_for('public.index') }}" class="nav-link">Home</a></li>
+            <li><a href="{{ url_for('public.discovery') }}" class="nav-link">Discover Exams</a></li>
+            <li><a href="{{ url_for('student.comparison') }}" class="nav-link">Compare Exams</a></li>
+            <li><a href="{{ url_for('public.about') }}" class="nav-link">About</a></li>
+            <li><a href="{{ url_for('public.contact') }}" class="nav-link">Contact</a></li>
+          {% endif %}
+
+          {% if 'user_id' in session %}
+            {% if session.get('role') == 'student' %}
+              <li>
+                <a href="{{ url_for('student.dashboard') }}" class="nav-link" style="color: #38BDF8; font-weight: 600;">
+                  <i class="fas fa-user-graduate"></i> Dashboard
+                </a>
+              </li>
+              <li>
+                <a href="{{ url_for('student.notifications') }}" class="nav-link" title="Notifications" style="position: relative;">
+                  <i class="fas fa-bell"></i>
+                  {% if unread_notif_count > 0 %}
+                    <span style="position: absolute; top: 0; right: 2px; background: #EF4444; color: #FFF; font-size: 0.68rem; font-weight: 700; border-radius: 9999px; padding: 2px 6px;">{{ unread_notif_count }}</span>
+                  {% endif %}
+                </a>
+              </li>
+            {% endif %}
+            <li class="nav-actions">
+              <span style="font-size: 0.88rem; color: #94A3B8;">Hi, {{ session.get('full_name', 'User') }}</span>
+              <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-outline-light">
+                <i class="fas fa-sign-out-alt"></i> Logout
+              </a>
+            </li>
+          {% else %}
+            <li class="nav-actions">
+              <a href="{{ url_for('auth.login') }}" class="btn btn-sm btn-outline-light">Student Login</a>
+              <a href="{{ url_for('auth.register') }}" class="btn btn-sm btn-accent">Get Started</a>
+            </li>
+          {% endif %}
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Flash Messages -->
+  <div class="container flash-container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">
+            <span>{{ message|safe }}</span>
+            <button class="alert-close" onclick="this.parentElement.remove()">&times;</button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+  </div>
+
+  <!-- Page Main Content -->
+  <main style="flex: 1;">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Eligibility Modal Popup (Shared across discovery & details) -->
+  <div class="modal-overlay" id="eligibilityModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h4 class="modal-title"><i class="fas fa-shield-alt text-primary"></i> Eligibility Checker</h4>
+        <button class="modal-close" onclick="closeEligibilityModal()">&times;</button>
+      </div>
+      <div id="eligibilityModalBody">
+        <!-- Loaded dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Site Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <div class="brand-logo" style="margin-bottom: 14px;">
+            <i class="fas fa-compass" style="color: #38BDF8;"></i>
+            <span>{{ APP_NAME }}</span>
+          </div>
+          <p style="font-size: 0.88rem; line-height: 1.6; margin-bottom: 16px;">
+            A centralized, transparent competitive examination discovery and preparation platform. Designed for Indian students and graduates to plan multi-exam preparations with structured syllabus analytics.
+          </p>
+          <div style="font-size: 0.8rem; color: #64748B;">
+            <i class="fas fa-university"></i> B.Tech Computer Science & Engineering Final Project
+          </div>
+        </div>
+
+        <div class="footer-col">
+          <h4>Explore</h4>
+          <ul class="footer-links">
+            <li><a href="{{ url_for('public.discovery') }}">Exam Discovery</a></li>
+            <li><a href="{{ url_for('student.comparison') }}">Exam Comparison</a></li>
+            <li><a href="{{ url_for('public.discovery', category='engineering') }}">GATE & Engineering</a></li>
+            <li><a href="{{ url_for('public.discovery', category='civil-services') }}">UPSC & Civil Services</a></li>
+            <li><a href="{{ url_for('public.discovery', category='ssc') }}">SSC Staff Selection</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Preparation</h4>
+          <ul class="footer-links">
+            <li><a href="{{ url_for('student.study_planner') }}">Study Planner</a></li>
+            <li><a href="{{ url_for('student.resources') }}">Free Learning Materials</a></li>
+            <li><a href="{{ url_for('student.tests') }}">Mock Tests & Quizzes</a></li>
+            <li><a href="{{ url_for('student.performance') }}">Performance Insights</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Platform</h4>
+          <ul class="footer-links">
+            <li><a href="{{ url_for('public.about') }}">About & Methodology</a></li>
+            <li><a href="{{ url_for('public.contact') }}">Contact Support</a></li>
+            <li><a href="{{ url_for('auth.admin_login') }}"><i class="fas fa-lock"></i> Admin Portal</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>&copy; 2026 {{ APP_NAME }}. Built with Python Flask & SQLite. All examination notices verified against official conducting authorities.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

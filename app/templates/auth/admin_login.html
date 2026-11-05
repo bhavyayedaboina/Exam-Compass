@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Administrator Portal Login{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 60px 20px 80px; max-width: 460px;">
+  <div class="card" style="padding: 36px 32px; border-top: 5px solid #0B2545; box-shadow: var(--shadow-lg);">
+    <div style="text-align: center; margin-bottom: 24px;">
+      <div style="font-size: 2.2rem; color: #0B2545; margin-bottom: 8px;">
+        <i class="fas fa-shield-alt"></i>
+      </div>
+      <h2 style="font-size: 1.8rem; font-weight: 800; color: #0B2545;">Admin Portal</h2>
+      <p style="font-size: 0.85rem; color: #64748B;">Restricted access for Super Admins, Exam Admins, and Content Admins</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('auth.admin_login', next=request.args.get('next')) }}">
+      <div class="form-group">
+        <label class="form-label">Administrator Email *</label>
+        <input type="email" name="email" class="form-control" placeholder="admin@examcompass.edu" required autofocus>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Password *</label>
+        <input type="password" name="password" class="form-control" placeholder="Admin password" required>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; background: #07192F;">
+        <i class="fas fa-lock"></i> Authorize & Enter Portal
+      </button>
+    </form>
+
+    <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 12px; margin-top: 24px; font-size: 0.8rem; color: #64748B;">
+      <i class="fas fa-info-circle"></i>
+      <strong>Security Notice:</strong> All administrative activities and IP addresses are audited in the activity log table. Public registration is disabled; administrators are registered via invitation only.
+    </div>
+
+    <div style="text-align: center; margin-top: 18px; font-size: 0.84rem;">
+      <a href="{{ url_for('auth.login') }}">&larr; Return to Student Portal</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

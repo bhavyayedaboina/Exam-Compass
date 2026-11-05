@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block title %}Saved & Target Examinations{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="student-sidebar">
+      <ul class="student-menu">
+        <li class="student-menu-item"><a href="{{ url_for('student.dashboard') }}"><i class="fas fa-th-large"></i> Dashboard Overview</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.profile') }}"><i class="fas fa-user-edit"></i> My Profile</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.recommendations') }}"><i class="fas fa-magic"></i> Recommendations</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.eligible_exams') }}"><i class="fas fa-user-check"></i> Eligible Exams</a></li>
+        <li class="student-menu-item active"><a href="{{ url_for('student.saved_exams') }}"><i class="fas fa-bookmark"></i> Saved & Target Exams</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.comparison') }}"><i class="fas fa-columns"></i> Exam Comparison</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.study_planner') }}"><i class="fas fa-calendar-alt"></i> Study Planner</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.resources') }}"><i class="fas fa-folder-open"></i> Learning Resources</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.tests') }}"><i class="fas fa-pencil-alt"></i> Mock Tests</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.performance') }}"><i class="fas fa-chart-line"></i> Performance Analytics</a></li>
+        <li class="student-menu-item"><a href="{{ url_for('student.notifications') }}"><i class="fas fa-bell"></i> Notifications</a></li>
+      </ul>
+    </aside>
+
+    <main>
+      <div style="margin-bottom: 24px;">
+        <h2 style="font-size: 1.8rem; font-weight: 800; color: #0B2545;">My Target & Saved Examinations</h2>
+        <p style="color: #64748B; font-size: 0.95rem;">
+          Track your primary preparation targets and saved bookmarks.
+        </p>
+      </div>
+
+      <!-- Active Preparation Targets -->
+      <div class="card" style="margin-bottom: 28px; padding: 24px;">
+        <div class="card-header">
+          <h3 class="card-title"><i class="fas fa-bullseye text-primary"></i> Active Preparation Targets ({{ selected|length }})</h3>
+          <a href="{{ url_for('student.study_planner') }}" class="btn btn-sm btn-primary">
+            <i class="fas fa-calendar-alt"></i> Generate Combined Study Plan
+          </a>
+        </div>
+
+        {% if selected %}
+          <div class="grid-2">
+            {% for e in selected %}
+              <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between;">
+                <div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <span class="badge badge-secondary">{{ e.category_name }}</span>
+                    <span class="badge badge-success"><i class="fas fa-check"></i> Active Target</span>
+                  </div>
+                  <h4 style="font-size: 1.1rem; font-weight: 700; color: #0B2545; margin-bottom: 4px;">
+                    <a href="{{ url_for('public.exam_details', slug_or_id=e.slug or e.id) }}">{{ e.title }}</a>
+                  </h4>
+                  <p style="font-size: 0.85rem; color: #64748B; margin-bottom: 12px;">{{ e.conducting_body }}</p>
+                </div>
+
+                <div style="display: flex; gap: 8px; margin-top: 12px; border-top: 1px solid #E2E8F0; padding-top: 12px;">
+                  <a href="{{ url_for('public.exam_details', slug_or_id=e.slug or e.id) }}" class="btn btn-sm btn-primary" style="flex: 1;">View Details</a>
+                  <button class="btn btn-sm btn-outline-primary btn-select-target selected" data-exam-id="{{ e.id }}">Remove Target</button>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div style="text-align: center; padding: 28px; color: #64748B;">
+            <p>You have not selected any examination as an active preparation target.</p>
+            <a href="{{ url_for('public.discovery') }}" class="btn btn-sm btn-primary" style="margin-top: 10px;">Explore and Set Target Exams</a>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Bookmarked Examinations -->
+      <div class="card" style="padding: 24px;">
+        <div class="card-header">
+          <h3 class="card-title"><i class="fas fa-bookmark text-amber"></i> Saved Bookmarks ({{ saved|length }})</h3>
+        </div>
+
+        {% if saved %}
+          <div class="grid-2">
+            {% for e in saved %}
+              <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between;">
+                <div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <span class="badge badge-secondary">{{ e.category_name }}</span>
+                    <span style="font-size: 0.75rem; color: #64748B;">Saved {{ e.saved_at|date_format }}</span>
+                  </div>
+                  <h4 style="font-size: 1.05rem; font-weight: 700; color: #0B2545; margin-bottom: 4px;">
+                    <a href="{{ url_for('public.exam_details', slug_or_id=e.slug or e.id) }}">{{ e.title }}</a>
+                  </h4>
+                  <p style="font-size: 0.85rem; color: #64748B; margin-bottom: 12px;">{{ e.conducting_body }}</p>
+                </div>
+
+                <div style="display: flex; gap: 8px; margin-top: 12px; border-top: 1px solid #E2E8F0; padding-top: 12px;">
+                  <a href="{{ url_for('public.exam_details', slug_or_id=e.slug or e.id) }}" class="btn btn-sm btn-primary" style="flex: 1;">View</a>
+                  <button class="btn btn-sm btn-secondary btn-save-exam saved" data-exam-id="{{ e.id }}">Remove</button>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="color: #64748B; text-align: center; padding: 24px;">No saved bookmarks yet.</p>
+        {% endif %}
+      </div>
+    </main>
+  </div>
+</div>
+{% endblock %}

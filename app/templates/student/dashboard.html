@@ -1,0 +1,274 @@
+{% extends 'base.html' %}
+{% block title %}Student Dashboard{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="dashboard-layout">
+
+    <!-- Student Navigation Sidebar -->
+    <aside class="student-sidebar">
+      <div style="text-align: center; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border-light);">
+        <div style="width: 64px; height: 64px; border-radius: 50%; background: #134074; color: #FFF; font-size: 1.6rem; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px; font-weight: 700;">
+          {{ session.get('full_name', 'S')[0] }}
+        </div>
+        <h4 style="color: #0B2545; font-size: 1rem; font-weight: 700;">{{ session.get('full_name') }}</h4>
+        <span class="badge badge-success" style="font-size: 0.72rem;">Student Account</span>
+      </div>
+
+      <ul class="student-menu">
+        <li class="student-menu-item active">
+          <a href="{{ url_for('student.dashboard') }}"><i class="fas fa-th-large"></i> Dashboard Overview</a>
+        </li>
+        <li class="student-menu-item">
+          <a href="{{ url_for('student.profile') }}"><i class="fas fa-user-edit"></i> My Profile</a>
+        </li>
+        <li class="student-menu-item">
+          <a href="{{ url_for('student.recommendations') }}"><i class="fas fa-magic"></i> Recommendations</a>
+        </li>
+        <li class="student-menu-item">
+          <a href="{{ url_for('student.eligible_exams') }}"><i class="fas fa-user-check"></i> Eligible Exams</a>
+        </li>
+        <li class="student-menu-item">
+          <a href="{{ url_for('student.saved_exams') }}"><i class="fas fa-bookmark"></i> Saved & Target Exams</a>
+        </li>
+        <li class="student-menu-item">
+          <a href="{{ url_for('student.comparison') }}"><i class="fas fa-columns"></i> Exam Comparison</a>
+        </li>
+        <li class="student-menu-item">
+          <a href="{{ url_for('student.study_planner') }}"><i class="fas fa-calendar-alt"></i> Study Planner</a>
+        </li>
+        <li class="student-menu-item">
+          <a href="{{ url_for('student.resources') }}"><i class="fas fa-folder-open"></i> Learning Resources</a>
+        </li>
+        <li class="student-menu-item">
+          <a href="{{ url_for('student.tests') }}"><i class="fas fa-pencil-alt"></i> Mock Tests</a>
+        </li>
+        <li class="student-menu-item">
+          <a href="{{ url_for('student.performance') }}"><i class="fas fa-chart-line"></i> Performance Analytics</a>
+        </li>
+        <li class="student-menu-item">
+          <a href="{{ url_for('student.notifications') }}"><i class="fas fa-bell"></i> Notifications</a>
+        </li>
+        <li class="student-menu-item">
+          <a href="{{ url_for('student.feedback') }}"><i class="fas fa-comment-dots"></i> Feedback & Support</a>
+        </li>
+      </ul>
+    </aside>
+
+    <!-- Main Dashboard Stream -->
+    <main>
+      <!-- Profile Prompt Alert if Profile is Incomplete -->
+      {% if not profile_complete %}
+        <div class="alert alert-warning" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+          <div>
+            <strong><i class="fas fa-exclamation-circle"></i> Complete Your Educational Profile:</strong>
+            Add your degree qualification, academic stream, and birth date to unlock personalized exam compatibility and eligibility calculations.
+          </div>
+          <a href="{{ url_for('student.profile') }}" class="btn btn-sm btn-primary">Complete Profile &rarr;</a>
+        </div>
+      {% endif %}
+
+      <!-- Top Metric Counter Widgets -->
+      <div class="grid-4" style="margin-bottom: 24px;">
+        <div class="stat-widget">
+          <div class="stat-icon blue"><i class="fas fa-bullseye"></i></div>
+          <div class="stat-info">
+            <h3>{{ selected_count }}</h3>
+            <p>Target Exams</p>
+          </div>
+        </div>
+
+        <div class="stat-widget">
+          <div class="stat-icon amber"><i class="fas fa-bookmark"></i></div>
+          <div class="stat-info">
+            <h3>{{ saved_count }}</h3>
+            <p>Saved Bookmarks</p>
+          </div>
+        </div>
+
+        <div class="stat-widget">
+          <div class="stat-icon green"><i class="fas fa-tasks"></i></div>
+          <div class="stat-info">
+            <h3>{{ study_plan_data.progress_pct if study_plan_data else 0 }}%</h3>
+            <p>Study Plan Progress</p>
+          </div>
+        </div>
+
+        <div class="stat-widget">
+          <div class="stat-icon purple"><i class="fas fa-award"></i></div>
+          <div class="stat-info">
+            <h3>{{ avg_score }}%</h3>
+            <p>Avg Test Score ({{ total_tests_taken }})</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Upcoming Deadlines & Target Preparation Rows -->
+      <div class="grid-2" style="margin-bottom: 24px;">
+        <!-- Deadlines Alert Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-clock text-danger"></i> Upcoming Deadlines</h3>
+            <a href="{{ url_for('student.saved_exams') }}" style="font-size: 0.82rem;">Manage Targets</a>
+          </div>
+          {% if deadlines %}
+            {% for dl in deadlines %}
+              <div class="deadline-card">
+                <div class="deadline-info">
+                  <h4>{{ dl.exam_title }}</h4>
+                  <p>{{ dl.event_name }} &bull; {{ dl.event_date }} ({{ dl.date_type }})</p>
+                </div>
+                <span class="countdown-pill">{{ dl.event_date }}</span>
+              </div>
+            {% endfor %}
+          {% else %}
+            <div style="text-align: center; padding: 24px; color: #64748B;">
+              <i class="far fa-calendar-check fa-2x" style="color: #10B981; margin-bottom: 8px;"></i>
+              <p>No immediate upcoming deadlines for your saved or target examinations.</p>
+              <a href="{{ url_for('public.discovery') }}" class="btn btn-sm btn-outline-primary" style="margin-top: 10px;">Discover Exams</a>
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- Active Study Plan Status Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-calendar-alt text-primary"></i> Active Study Schedule</h3>
+            <a href="{{ url_for('student.study_planner') }}" style="font-size: 0.82rem;">Open Full Planner</a>
+          </div>
+
+          {% if study_plan_data %}
+            <div style="margin-bottom: 14px;">
+              <div style="display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 6px;">
+                <strong>{{ study_plan_data.plan.title }}</strong>
+                <span style="font-weight: 700; color: #10B981;">{{ study_plan_data.progress_pct }}%</span>
+              </div>
+              <div class="compat-progress">
+                <div class="compat-bar" style="width: {{ study_plan_data.progress_pct }}%;"></div>
+              </div>
+              <div style="font-size: 0.8rem; color: #64748B; margin-top: 4px;">
+                {{ study_plan_data.completed_items }} completed, {{ study_plan_data.pending_items }} pending of {{ study_plan_data.total_items }} scheduled topics across {{ study_plan_data.weeks|length }} weeks.
+              </div>
+            </div>
+
+            <div style="border-top: 1px solid #F1F5F9; padding-top: 12px;">
+              <h5 style="font-size: 0.85rem; color: #0B2545; margin-bottom: 8px;">Next Study Targets:</h5>
+              {% for it in study_plan_data.items[:3] %}
+                <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.82rem; padding: 6px 0; border-bottom: 1px dashed #F1F5F9;">
+                  <span><i class="far fa-circle text-muted"></i> {{ it.topic_name }} ({{ it.subject_name }})</span>
+                  <span class="badge {{ 'badge-success' if it.status == 'completed' else 'badge-secondary' }}">{{ it.status }}</span>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div style="text-align: center; padding: 24px; color: #64748B;">
+              <i class="fas fa-clipboard-list fa-2x" style="color: #94A3B8; margin-bottom: 8px;"></i>
+              <p>You haven't generated a personalized study plan yet.</p>
+              <a href="{{ url_for('student.study_planner') }}" class="btn btn-sm btn-primary" style="margin-top: 10px;">Create Study Plan Now</a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Personalized Recommendations Snapshot -->
+      <div class="card" style="margin-bottom: 24px;">
+        <div class="card-header">
+          <h3 class="card-title"><i class="fas fa-magic text-primary"></i> Top Recommended Exams For You</h3>
+          <a href="{{ url_for('student.recommendations') }}" style="font-size: 0.82rem;">View All Recommendations</a>
+        </div>
+
+        <div class="grid-3">
+          {% for r in recommendations %}
+            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
+              <div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                  <span class="badge badge-secondary">{{ r.exam.category_name }}</span>
+                  <span class="compat-badge">
+                    <i class="fas fa-bolt"></i> {{ r.compatibility.percentage }}% Match
+                  </span>
+                </div>
+                <h4 style="font-size: 1rem; color: #0B2545; font-weight: 700; margin-bottom: 4px;">
+                  <a href="{{ url_for('public.exam_details', slug_or_id=r.exam.slug or r.exam.id) }}">{{ r.exam.title }}</a>
+                </h4>
+                <div style="font-size: 0.82rem; color: #64748B; margin-bottom: 10px;">{{ r.exam.conducting_body }}</div>
+
+                <div style="font-size: 0.8rem; margin-bottom: 10px;">
+                  Status: <span class="badge {{ 'badge-success' if r.eligibility.status == 'Eligible' else 'badge-warning' }}">{{ r.eligibility.status }}</span>
+                </div>
+              </div>
+
+              <div style="display: flex; gap: 6px; margin-top: 10px;">
+                <a href="{{ url_for('public.exam_details', slug_or_id=r.exam.slug or r.exam.id) }}" class="btn btn-sm btn-primary" style="flex: 1;">View</a>
+                <button class="btn btn-sm btn-secondary btn-select-target" data-exam-id="{{ r.exam.id }}">Target</button>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Recent Mock Test Attempts & Recent Notifications -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-pencil-alt text-primary"></i> Recent Test Attempts</h3>
+            <a href="{{ url_for('student.tests') }}" style="font-size: 0.82rem;">Take Tests</a>
+          </div>
+          {% if recent_attempts %}
+            <div class="table-responsive">
+              <table class="table" style="font-size: 0.82rem;">
+                <thead>
+                  <tr>
+                    <th>Test</th>
+                    <th>Score</th>
+                    <th>Accuracy</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for att in recent_attempts %}
+                    <tr>
+                      <td><a href="{{ url_for('student.test_result', attempt_id=att.id) }}" style="font-weight: 600;">{{ att.test_title }}</a></td>
+                      <td><strong>{{ att.score }}</strong> / {{ att.total_marks }} ({{ att.percentage }}%)</td>
+                      <td>{{ att.accuracy }}%</td>
+                      <td>{{ att.completed_at|date_format }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div style="text-align: center; padding: 24px; color: #64748B;">
+              <p>No tests attempted yet. Test your knowledge with timed mock exams.</p>
+              <a href="{{ url_for('student.tests') }}" class="btn btn-sm btn-outline-primary" style="margin-top: 8px;">Explore Tests</a>
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-bell text-primary"></i> Recent Notifications</h3>
+            <a href="{{ url_for('student.notifications') }}" style="font-size: 0.82rem;">View All</a>
+          </div>
+          {% if recent_notifs %}
+            <ul style="list-style: none;">
+              {% for n in recent_notifs %}
+                <li style="padding: 10px 0; border-bottom: 1px solid #F1F5F9; font-size: 0.85rem;">
+                  <div style="font-weight: 600; color: #0B2545;">{{ n.title }}</div>
+                  <div style="color: #64748B; font-size: 0.8rem;">{{ n.message }}</div>
+                  <div style="font-size: 0.72rem; color: #94A3B8; margin-top: 2px;">{{ n.created_at }}</div>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p style="color: #64748B; font-size: 0.88rem; text-align: center; padding: 20px;">No new alerts.</p>
+          {% endif %}
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+{% endblock %}

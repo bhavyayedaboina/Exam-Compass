@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}Student Feedback & Support{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 30px 20px 60px; max-width: 860px;">
+  <div style="margin-bottom: 24px;">
+    <h1 style="font-size: 2.2rem; font-weight: 800; color: #0B2545; margin-bottom: 6px;">
+      <i class="fas fa-comment-dots text-primary"></i> Feedback & Support
+    </h1>
+    <p style="color: #64748B; font-size: 0.95rem;">
+      Report discrepancies, submit exam requests, or give general platform feedback.
+    </p>
+  </div>
+
+  <div class="grid-2">
+    <!-- Submit Feedback Form -->
+    <div class="card" style="padding: 24px;">
+      <h3 class="card-title"><i class="fas fa-paper-plane text-primary"></i> New Submission</h3>
+
+      <form method="POST" action="{{ url_for('student.feedback') }}">
+        <div class="form-group">
+          <label class="form-label">Feedback Type *</label>
+          <select name="feedback_type" class="form-control">
+            <option value="Feedback">General Feedback</option>
+            <option value="Complaint">Data Discrepancy / Complaint</option>
+            <option value="Suggestion">Feature or Exam Request</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Subject *</label>
+          <input type="text" name="subject" class="form-control" placeholder="Summary" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Message Details *</label>
+          <textarea name="message" class="form-control" rows="4" placeholder="Describe in detail..." required></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%;">
+          Submit Feedback
+        </button>
+      </form>
+    </div>
+
+    <!-- Prior Submissions Table -->
+    <div class="card" style="padding: 24px;">
+      <h3 class="card-title"><i class="fas fa-history text-primary"></i> My Past Submissions</h3>
+
+      {% if my_feedback %}
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          {% for fb in my_feedback %}
+            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <span class="badge badge-secondary">{{ fb.feedback_type }}</span>
+                <span class="badge {{ 'badge-success' if fb.status == 'Resolved' else ('badge-info' if fb.status == 'Reviewed' else 'badge-warning') }}">
+                  {{ fb.status }}
+                </span>
+              </div>
+              <h5 style="font-size: 0.95rem; font-weight: 700; color: #0B2545; margin-bottom: 2px;">{{ fb.subject }}</h5>
+              <p style="font-size: 0.82rem; color: #475569; margin-bottom: 6px;">{{ fb.message }}</p>
+
+              {% if fb.response_notes %}
+                <div style="background: #FFF; border-left: 3px solid #10B981; padding: 8px 10px; font-size: 0.8rem; color: #065F46;">
+                  <strong>Admin Response:</strong> {{ fb.response_notes }}
+                </div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="color: #64748B; font-size: 0.88rem; text-align: center; padding: 20px;">No previous submissions.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

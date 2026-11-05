@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Contact & Student Feedback{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 40px 20px 70px; max-width: 800px;">
+  <div style="text-align: center; margin-bottom: 32px;">
+    <h1 style="font-size: 2.2rem; color: #0B2545; font-weight: 800; margin-bottom: 8px;">Contact & Student Feedback</h1>
+    <p style="color: #64748B;">Have questions, feedback, or suggestions for our examination data?</p>
+  </div>
+
+  <div class="card" style="padding: 32px;">
+    <form method="POST" action="{{ url_for('public.contact') }}">
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Full Name *</label>
+          <input type="text" name="full_name" class="form-control" required value="{{ session.get('full_name', '') }}">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Email Address *</label>
+          <input type="email" name="email" class="form-control" required value="{{ session.get('email', '') }}">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Feedback Category</label>
+        <select name="feedback_type" class="form-control">
+          <option value="Feedback">General Feedback</option>
+          <option value="Suggestion">Exam / Feature Suggestion</option>
+          <option value="Complaint">Report Data Discrepancy</option>
+          <option value="Support">Student Support Request</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Subject *</label>
+        <input type="text" name="subject" class="form-control" placeholder="Brief summary of your inquiry" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Message *</label>
+        <textarea name="message" class="form-control" rows="5" placeholder="Provide details..." required></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+        <i class="fas fa-paper-plane"></i> Send Message
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

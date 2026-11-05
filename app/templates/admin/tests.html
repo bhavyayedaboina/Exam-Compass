@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% block title %}Manage Mock Tests{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 30px 20px 60px;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
+    <div>
+      <h1 style="font-size: 2rem; font-weight: 800; color: #0B2545; margin-bottom: 4px;">
+        <i class="fas fa-tasks text-primary"></i> Mock Test Management
+      </h1>
+      <p style="color: #64748B; font-size: 0.92rem;">
+        Create test suites, configure timing & negative marking rules, and manage question banks.
+      </p>
+    </div>
+
+    <button class="btn btn-primary" onclick="document.getElementById('newTestModal').classList.add('active')">
+      <i class="fas fa-plus"></i> Create New Mock Test
+    </button>
+  </div>
+
+  <div class="card" style="padding: 24px;">
+    {% if tests %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Test Title</th>
+              <th>Target Exam</th>
+              <th>Type</th>
+              <th>Duration</th>
+              <th>Questions</th>
+              <th>Marking Rules</th>
+              <th>Attempts</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in tests %}
+              <tr>
+                <td>
+                  <a href="{{ url_for('admin.test_questions', test_id=t.id) }}" style="font-weight: 700; color: #0B2545;">
+                    {{ t.title }}
+                  </a>
+                </td>
+                <td>{{ t.exam_title }}</td>
+                <td><span class="badge badge-secondary">{{ t.test_type }}</span></td>
+                <td>{{ t.duration_minutes }} Mins</td>
+                <td><strong>{{ t.question_count }}</strong> questions</td>
+                <td>+{{ t.marks_per_question }} / -{{ t.negative_marking }}</td>
+                <td>{{ t.attempt_count }} students</td>
+                <td>
+                  <a href="{{ url_for('admin.test_questions', test_id=t.id) }}" class="btn btn-sm btn-primary">
+                    <i class="fas fa-plus-circle"></i> Questions
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div style="text-align: center; padding: 40px; color: #64748B;">
+        <p>No mock tests configured yet.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Create Test Modal -->
+<div class="modal-overlay" id="newTestModal">
+  <div class="modal-content" style="max-width: 600px;">
+    <div class="modal-header">
+      <h4 class="modal-title"><i class="fas fa-plus text-primary"></i> Create Mock Test</h4>
+      <button class="modal-close" onclick="document.getElementById('newTestModal').classList.remove('active')">&times;</button>
+    </div>
+
+    <form method="POST" action="{{ url_for('admin.test_create') }}">
+      <div class="form-group">
+        <label class="form-label">Examination *</label>
+        <select name="exam_id" class="form-control" required>
+          <option value="">Select Target Examination</option>
+          {% for ex in exams %}
+            <option value="{{ ex.id }}">{{ ex.title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Test Title *</label>
+        <input type="text" name="title" class="form-control" placeholder="e.g. GATE CS Full-Length Mock 1" required>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Test Type</label>
+          <select name="test_type" class="form-control">
+            <option value="Full Length">Full Length Exam</option>
+            <option value="Subject Wise">Subject-Wise Test</option>
+            <option value="Topic Wise">Topic-Wise Practice</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Duration (Minutes) *</label>
+          <input type="number" name="duration_minutes" class="form-control" value="60" required>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="form-group">
+          <label class="form-label">Marks / Question *</label>
+          <input type="number" step="0.5" name="marks_per_question" class="form-control" value="1.0" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Negative Marks *</label>
+          <input type="number" step="0.05" name="negative_marking" class="form-control" value="0.25" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Passing %</label>
+          <input type="number" name="passing_percentage" class="form-control" value="40" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Instructions</label>
+        <textarea name="instructions" class="form-control" rows="2" placeholder="Rules displayed to students before timer begins..."></textarea>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('newTestModal').classList.remove('active')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Test & Add Questions</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

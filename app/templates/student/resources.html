@@ -1,0 +1,217 @@
+{% extends 'base.html' %}
+{% block title %}Learning Resources & PYQs{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 30px 20px 60px;">
+  <div style="margin-bottom: 24px;">
+    <h1 style="font-size: 2.2rem; font-weight: 800; color: #0B2545; margin-bottom: 6px;">
+      <i class="fas fa-folder-open text-primary"></i> Centralized Learning Resources & PYQs
+    </h1>
+    <p style="color: #64748B; font-size: 0.95rem;">
+      Verified lecture notes, official previous year papers, topic weightage, and curated YouTube playlists.
+    </p>
+  </div>
+
+  <!-- Historical Topic-Wise Weightage Analysis Note -->
+  <div class="card" style="margin-bottom: 24px; padding: 20px; border-left: 5px solid #2563EB;">
+    <div style="display: flex; align-items: flex-start; gap: 14px;">
+      <div style="font-size: 1.6rem; color: #2563EB;"><i class="fas fa-chart-pie"></i></div>
+      <div>
+        <h4 style="font-size: 1rem; color: #0B2545; font-weight: 700; margin-bottom: 4px;">
+          Historical Topic-Wise Weightage Verification Rule
+        </h4>
+        <p style="font-size: 0.86rem; color: #475569; line-height: 1.5; margin: 0;">
+          In accordance with strict platform standards, historical topic marks and weightage percentages are computed solely from verified past official question papers stored in the database. When sufficient historical paper entries have not yet been digitized for a specific sub-topic, a clear <em>"Data Unavailable"</em> status is maintained rather than fabricating estimates.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search & Filter Bar -->
+  <div class="card" style="margin-bottom: 24px; padding: 18px;">
+    <form method="GET" action="{{ url_for('student.resources') }}" style="display: grid; grid-template-columns: 2fr 1.5fr 1.5fr auto; gap: 12px; align-items: end;">
+      <div>
+        <label class="form-label">Keyword</label>
+        <input type="text" name="q" class="form-control" placeholder="Search notes, topics, or authors..." value="{{ request.args.get('q', '') }}">
+      </div>
+
+      <div>
+        <label class="form-label">Examination</label>
+        <select name="exam_id" class="form-control">
+          <option value="">All Examinations</option>
+          {% for ex in exams %}
+            <option value="{{ ex.id }}" {% if request.args.get('exam_id')|string == ex.id|string %}selected{% endif %}>{{ ex.title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label class="form-label">Resource Type</label>
+        <select name="type" class="form-control">
+          <option value="">All Types</option>
+          <option value="PDF Notes" {% if request.args.get('type') == 'PDF Notes' %}selected{% endif %}>PDF Notes</option>
+          <option value="PYQ" {% if request.args.get('type') == 'PYQ' %}selected{% endif %}>Previous Year Papers (PYQ)</option>
+          <option value="YouTube Video" {% if request.args.get('type') == 'YouTube Video' %}selected{% endif %}>YouTube Videos</option>
+          <option value="Study Material" {% if request.args.get('type') == 'Study Material' %}selected{% endif %}>Study Material</option>
+        </select>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="height: 42px;">
+        <i class="fas fa-filter"></i> Filter
+      </button>
+    </form>
+  </div>
+
+  <!-- Resources List Grid -->
+  <div class="grid-3">
+    {% for r in resources %}
+      <div class="card" style="display: flex; flex-direction: column; justify-content: space-between; padding: 20px;">
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <span class="badge badge-info">{{ r.resource_type }}</span>
+            <span class="badge badge-success">{{ 'Free' if not r.is_paid else ('Paid - ₹' ~ r.price) }}</span>
+          </div>
+
+          <h4 style="font-size: 1.05rem; font-weight: 700; color: #0B2545; margin-bottom: 4px;">{{ r.title }}</h4>
+          <div style="font-size: 0.82rem; color: #64748B; margin-bottom: 10px;">
+            <span><i class="fas fa-graduation-cap"></i> {{ r.exam_title }}</span>
+            {% if r.subject_name %}&bull; <span>{{ r.subject_name }}</span>{% endif %}
+          </div>
+
+          {% if r.author_source %}
+            <p style="font-size: 0.8rem; color: #475569; margin-bottom: 12px;">Source: {{ r.author_source }}</p>
+          {% endif %}
+        </div>
+
+        <div style="border-top: 1px solid #F1F5F9; padding-top: 12px; margin-top: 14px;">
+          <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+            {% if r.file_path %}
+              <a href="{{ url_for('static', filename=r.file_path) }}" target="_blank" class="btn btn-sm btn-primary" style="flex: 1;">
+                <i class="fas fa-file-pdf"></i> View / Download PDF
+              </a>
+            {% elif r.external_url %}
+              <a href="{{ r.external_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary" style="flex: 1;">
+                <i class="fas fa-external-link-alt"></i> Access Resource
+              </a>
+            {% endif %}
+
+            <button class="btn btn-sm btn-secondary btn-bookmark-res" data-resource-id="{{ r.id }}" title="Bookmark">
+              <i class="{{ 'fas fa-bookmark text-primary' if r.is_bookmarked else 'far fa-bookmark' }}"></i>
+            </button>
+          </div>
+
+          <div style="text-align: right;">
+            <button class="btn btn-sm btn-link" onclick="openReportModal('{{ r.id }}', '{{ r.title|replace('\'', '\\\'') }}')" style="font-size: 0.75rem; color: #EF4444; padding: 0; background: none; border: none; cursor: pointer;">
+              <i class="fas fa-flag"></i> Report broken link
+            </button>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div style="grid-column: 1 / -1; text-align: center; padding: 40px; background: #FFF; border-radius: 12px; border: 1px dashed #CBD5E1;">
+        <i class="fas fa-folder-open fa-3x" style="color: #94A3B8; margin-bottom: 12px;"></i>
+        <h3 style="color: #0B2545;">No Resources Found</h3>
+        <p style="color: #64748B;">Try selecting a different filter or check back as admins verify new study materials.</p>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Report Broken Resource Modal -->
+<div class="modal-overlay" id="reportModal">
+  <div class="modal-content" style="max-width: 500px;">
+    <div class="modal-header">
+      <h4 class="modal-title"><i class="fas fa-flag text-danger"></i> Report Resource</h4>
+      <button class="modal-close" onclick="closeReportModal()">&times;</button>
+    </div>
+    <form id="reportForm">
+      <input type="hidden" id="reportResourceId">
+      <div style="font-size: 0.88rem; margin-bottom: 12px;" id="reportResourceTitle"></div>
+
+      <div class="form-group">
+        <label class="form-label">Issue Reason *</label>
+        <select id="reportReason" class="form-control" required>
+          <option value="Broken Link">Broken Link / File Not Found (404)</option>
+          <option value="Incorrect Content">Incorrect / Outdated Syllabus Content</option>
+          <option value="Copyright Issue">Copyright Infringement Concern</option>
+          <option value="Poor Quality">Unreadable / Poor Quality PDF</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Additional Details</label>
+        <textarea id="reportDetails" class="form-control" rows="3" placeholder="Explain what needs correction..."></textarea>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button type="button" class="btn btn-secondary" onclick="closeReportModal()">Cancel</button>
+        <button type="submit" class="btn btn-danger">Submit Report</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Bookmark resource toggle
+document.querySelectorAll('.btn-bookmark-res').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const resId = btn.dataset.resourceId;
+    try {
+      const res = await fetch(`/api/resources/${resId}/bookmark-toggle`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const data = await res.json();
+      if (data.success) {
+        const icon = btn.querySelector('i');
+        if (data.bookmarked) {
+          icon.className = 'fas fa-bookmark text-primary';
+        } else {
+          icon.className = 'far fa-bookmark';
+        }
+      }
+    } catch (err) {
+      console.error('Error toggling bookmark:', err);
+    }
+  });
+});
+
+function openReportModal(id, title) {
+  document.getElementById('reportResourceId').value = id;
+  document.getElementById('reportResourceTitle').textContent = `Resource: "${title}"`;
+  document.getElementById('reportModal').classList.add('active');
+}
+
+function closeReportModal() {
+  document.getElementById('reportModal').classList.remove('active');
+}
+
+document.getElementById('reportForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const resId = document.getElementById('reportResourceId').value;
+  const reason = document.getElementById('reportReason').value;
+  const details = document.getElementById('reportDetails').value;
+
+  try {
+    const res = await fetch(`/api/resources/${resId}/report`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason, details })
+    });
+    const data = await res.json();
+    if (data.success) {
+      alert('Report submitted. Thank you for helping keep resources accurate!');
+      closeReportModal();
+    }
+  } catch (err) {
+    alert('Failed to submit report. Please try again.');
+  }
+});
+</script>
+{% endblock %}

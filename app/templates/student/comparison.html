@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}Multi-Exam Comparison & Syllabus Overlap{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 30px 20px 60px;">
+  <div style="margin-bottom: 24px;">
+    <h1 style="font-size: 2.2rem; font-weight: 800; color: #0B2545; margin-bottom: 8px;">
+      <i class="fas fa-columns text-primary"></i> Multi-Exam Comparison & Syllabus Overlap Engine
+    </h1>
+    <p style="color: #64748B; font-size: 1rem;">
+      Select 2 to 4 examinations to compare eligibility criteria, selection patterns, and identify overlapping syllabus topics.
+    </p>
+  </div>
+
+  <!-- Exam Selection Bar Card -->
+  <div class="card" style="margin-bottom: 24px; padding: 22px;">
+    <h4 style="color: #0B2545; font-size: 1.05rem; margin-bottom: 12px; font-weight: 700;">
+      Select Examinations to Compare (Choose 2 to 4):
+    </h4>
+
+    <div class="grid-3" style="gap: 12px; max-height: 220px; overflow-y: auto; padding: 4px; margin-bottom: 16px;">
+      {% for ex in all_exams %}
+        <label style="display: flex; align-items: center; gap: 10px; font-size: 0.88rem; background: #F8FAFC; border: 1px solid #E2E8F0; padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+          <input type="checkbox" class="compare-exam-checkbox" value="{{ ex.id }}"
+            {% if ex.id|string in selected_ids %}checked{% endif %}>
+          <span style="font-weight: 600; color: #1E293B;">{{ ex.title }}</span>
+        </label>
+      {% endfor %}
+    </div>
+
+    <div style="display: flex; justify-content: flex-end;">
+      <button id="btnRunCompare" class="btn btn-primary btn-lg">
+        <i class="fas fa-layer-group"></i> Compare Selected Examinations
+      </button>
+    </div>
+  </div>
+
+  <!-- Comparison Results Container -->
+  <div id="comparisonResults">
+    <div style="text-align: center; padding: 40px; background: #FFF; border-radius: 12px; border: 1px dashed #CBD5E1;">
+      <i class="fas fa-exchange-alt fa-3x" style="color: #94A3B8; margin-bottom: 14px;"></i>
+      <h3 style="color: #0B2545; margin-bottom: 6px;">Select Examinations Above to Begin</h3>
+      <p style="color: #64748B; max-width: 480px; margin: 0 auto;">
+        Our comparison engine will calculate exact syllabus overlap percentages, common subjects, and individual requirements based on verified database records.
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/comparison.js') }}"></script>
+{% endblock %}

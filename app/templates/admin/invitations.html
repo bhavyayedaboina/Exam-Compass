@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+{% block title %}Admin Invitations & Roles{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 30px 20px 60px;">
+  <div style="margin-bottom: 24px;">
+    <h1 style="font-size: 2rem; font-weight: 800; color: #0B2545; margin-bottom: 4px;">
+      <i class="fas fa-user-shield text-primary"></i> Administrator Role & Invitation Management
+    </h1>
+    <p style="color: #64748B; font-size: 0.92rem;">
+      Super Admin control: Generate cryptographic invitation links with Role-Based Access Control (RBAC).
+    </p>
+  </div>
+
+  <div class="grid-2" style="gap: 24px;">
+    <!-- Create Invitation Form -->
+    <div class="card" style="padding: 24px;">
+      <h3 class="card-title"><i class="fas fa-paper-plane text-primary"></i> Invite New Administrator</h3>
+      <p style="font-size: 0.85rem; color: #64748B; margin-bottom: 16px;">
+        Public administrator registration is completely disabled. New staff must register using a one-time invitation token.
+      </p>
+
+      <form method="POST" action="{{ url_for('admin.admin_invitations') }}">
+        <div class="form-group">
+          <label class="form-label">Administrator Email *</label>
+          <input type="email" name="email" class="form-control" placeholder="staff@examcompass.edu" required autofocus>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Assigned Administrative Role *</label>
+          <select name="role_name" class="form-control" required>
+            <option value="exam_admin">Exam Admin (Syllabus, Dates, Eligibility, Verification)</option>
+            <option value="content_admin">Content Admin (Learning Resources, PYQs, Mock Tests)</option>
+            <option value="super_admin">Super Admin (All permissions & staff management)</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+          <i class="fas fa-key"></i> Generate Admin Invitation Token
+        </button>
+      </form>
+    </div>
+
+    <!-- Active Administrators List -->
+    <div class="card" style="padding: 24px;">
+      <h3 class="card-title"><i class="fas fa-users-cog text-primary"></i> Active Administrators ({{ admins|length }})</h3>
+
+      <div class="table-responsive">
+        <table class="table" style="font-size: 0.85rem;">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for a in admins %}
+              <tr>
+                <td style="font-weight: 700; color: #0B2545;">{{ a.full_name }}</td>
+                <td>{{ a.email }}</td>
+                <td><span class="badge badge-info">{{ a.role.replace('_', ' ').title() }}</span></td>
+                <td><span class="badge badge-success">Active</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Prior Invitations Table -->
+  <div class="card" style="margin-top: 24px; padding: 24px;">
+    <h3 class="card-title"><i class="fas fa-history text-primary"></i> Generated Administrator Invitations</h3>
+
+    {% if invites %}
+      <div class="table-responsive">
+        <table class="table" style="font-size: 0.85rem;">
+          <thead>
+            <tr>
+              <th>Invited Email</th>
+              <th>Assigned Role</th>
+              <th>Status</th>
+              <th>Token Link (Invitation URL)</th>
+              <th>Created On</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for inv in invites %}
+              <tr>
+                <td style="font-weight: 600;">{{ inv.email }}</td>
+                <td><span class="badge badge-secondary">{{ inv.role_name.replace('_', ' ').title() }}</span></td>
+                <td>
+                  <span class="badge {{ 'badge-success' if inv.is_used else 'badge-warning' }}">
+                    {{ 'Used / Accepted' if inv.is_used else 'Pending Registration' }}
+                  </span>
+                </td>
+                <td style="word-break: break-all; font-family: monospace;">
+                  {% if not inv.is_used %}
+                    <a href="{{ url_for('auth.admin_register', token=inv.token) }}" style="font-size: 0.8rem;">
+                      {{ url_for('auth.admin_register', token=inv.token, _external=True) }}
+                    </a>
+                  {% else %}
+                    <span style="color: #64748B;">Account created</span>
+                  {% endif %}
+                </td>
+                <td>{{ inv.created_at|date_format }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="color: #64748B; padding: 16px;">No invitation tokens generated yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

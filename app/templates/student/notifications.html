@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% block title %}Notifications & Reminders{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 30px 20px 60px; max-width: 860px;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
+    <div>
+      <h1 style="font-size: 2.2rem; font-weight: 800; color: #0B2545; margin-bottom: 4px;">
+        <i class="fas fa-bell text-primary"></i> Notifications & Deadlines
+      </h1>
+      <p style="color: #64748B; font-size: 0.95rem;">
+        Exam announcements, application deadlines, and study reminders.
+      </p>
+    </div>
+
+    {% if notifications %}
+      <button class="btn btn-sm btn-outline-primary" onclick="markAllRead()">
+        <i class="fas fa-check-double"></i> Mark All as Read
+      </button>
+    {% endif %}
+  </div>
+
+  <div class="card" style="padding: 24px;">
+    {% if notifications %}
+      <div style="display: flex; flex-direction: column; gap: 14px;">
+        {% for n in notifications %}
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; padding: 14px 18px; border-radius: 8px; border: 1px solid {{ '#BFDBFE' if not n.is_read else '#E2E8F0' }}; background: {{ '#EFF6FF' if not n.is_read else '#FFF' }}; gap: 14px;">
+            <div style="display: flex; align-items: flex-start; gap: 12px;">
+              <div style="font-size: 1.2rem; color: {{ '#2563EB' if not n.is_read else '#94A3B8' }}; margin-top: 2px;">
+                {% if n.notification_type == 'deadline' %}<i class="fas fa-calendar-times text-danger"></i>
+                {% elif n.notification_type == 'exam_alert' %}<i class="fas fa-bullhorn text-amber"></i>
+                {% else %}<i class="fas fa-info-circle"></i>{% endif %}
+              </div>
+              <div>
+                <h4 style="font-size: 1rem; font-weight: 700; color: #0B2545; margin-bottom: 4px;">{{ n.title }}</h4>
+                <p style="font-size: 0.88rem; color: #475569; margin-bottom: 6px; line-height: 1.5;">{{ n.message }}</p>
+                <div style="font-size: 0.75rem; color: #64748B;">{{ n.created_at }}</div>
+              </div>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 8px;">
+              {% if n.action_url %}
+                <a href="{{ n.action_url }}" class="btn btn-sm btn-primary">View</a>
+              {% endif %}
+              {% if not n.is_read %}
+                <button class="btn btn-sm btn-secondary" onclick="markRead('{{ n.id }}', this)" title="Mark as read">
+                  <i class="fas fa-check"></i>
+                </button>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div style="text-align: center; padding: 40px; color: #64748B;">
+        <i class="far fa-bell fa-3x" style="color: #CBD5E1; margin-bottom: 12px;"></i>
+        <h3 style="color: #0B2545;">No Notifications Yet</h3>
+        <p>Save target examinations to automatically receive application and deadline alerts.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function markRead(id, btn) {
+  try {
+    const res = await fetch(`/api/notifications/${id}/read`, { method: 'POST' });
+    const data = await res.json();
+    if (data.success) {
+      btn.closest('div').parentElement.style.background = '#FFF';
+      btn.remove();
+    }
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+async function markAllRead() {
+  try {
+    const res = await fetch('/api/notifications/read-all', { method: 'POST' });
+    const data = await res.json();
+    if (data.success) {
+      window.location.reload();
+    }
+  } catch (err) {
+    console.error(err);
+  }
+}
+</script>
+{% endblock %}

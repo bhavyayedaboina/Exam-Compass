@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+{% block title %}Manage Learning Resources{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 30px 20px 60px;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
+    <div>
+      <h1 style="font-size: 2rem; font-weight: 800; color: #0B2545; margin-bottom: 4px;">
+        <i class="fas fa-file-pdf text-primary"></i> Learning Resources & Quality Verification
+      </h1>
+      <p style="color: #64748B; font-size: 0.92rem;">
+        Upload verified notes, manage PYQs, and inspect reported broken links.
+      </p>
+    </div>
+
+    <button class="btn btn-primary" onclick="document.getElementById('uploadModal').classList.add('active')">
+      <i class="fas fa-upload"></i> Upload / Add Resource
+    </button>
+  </div>
+
+  <!-- Reported Broken Links Alert Banner -->
+  {% if reports %}
+    <div class="card" style="margin-bottom: 24px; padding: 20px; border-left: 5px solid #EF4444; background: #FEF2F2;">
+      <h3 style="color: #991B1B; font-size: 1.1rem; margin-bottom: 12px;">
+        <i class="fas fa-flag"></i> Student Reported Broken / Defective Resources ({{ reports|length }})
+      </h3>
+      <div class="table-responsive" style="background: #FFF;">
+        <table class="table" style="font-size: 0.85rem;">
+          <thead>
+            <tr>
+              <th>Resource</th>
+              <th>Report Reason</th>
+              <th>Details</th>
+              <th>Reported By</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for rep in reports %}
+              <tr>
+                <td style="font-weight: 600;">{{ rep.resource_title }}</td>
+                <td><span class="badge badge-danger">{{ rep.reason }}</span></td>
+                <td>{{ rep.details or '-' }}</td>
+                <td>{{ rep.student_email }}</td>
+                <td>
+                  <form method="POST" action="{{ url_for('admin.report_resolve', report_id=rep.id) }}" style="display: inline;">
+                    <input type="hidden" name="status" value="Resolved">
+                    <button type="submit" class="btn btn-sm btn-success">Mark Resolved</button>
+                  </form>
+                  <form method="POST" action="{{ url_for('admin.report_resolve', report_id=rep.id) }}" style="display: inline;">
+                    <input type="hidden" name="status" value="Dismissed">
+                    <button type="submit" class="btn btn-sm btn-secondary">Dismiss</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- Resources Table -->
+  <div class="card" style="padding: 24px;">
+    <h3 class="card-title"><i class="fas fa-list text-primary"></i> All Learning Materials & Notes</h3>
+
+    {% if resources %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Examination</th>
+              <th>Type</th>
+              <th>Author / Source</th>
+              <th>Verification</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in resources %}
+              <tr>
+                <td>
+                  <strong style="color: #0B2545;">{{ r.title }}</strong>
+                  {% if r.file_path %}
+                    <div><span class="badge badge-secondary" style="font-size: 0.7rem;"><i class="fas fa-file-pdf"></i> Local PDF</span></div>
+                  {% elif r.external_url %}
+                    <div><span class="badge badge-secondary" style="font-size: 0.7rem;"><i class="fas fa-link"></i> External</span></div>
+                  {% endif %}
+                </td>
+                <td>{{ r.exam_title }}</td>
+                <td><span class="badge badge-info">{{ r.resource_type }}</span></td>
+                <td>{{ r.author_source or '-' }}</td>
+                <td>
+                  <span class="badge {{ 'badge-success' if r.verification_status == 'Verified' else ('badge-warning' if r.verification_status == 'Pending' else 'badge-danger') }}">
+                    {{ r.verification_status }}
+                  </span>
+                </td>
+                <td>
+                  <form method="POST" action="{{ url_for('admin.resource_verify', resource_id=r.id) }}" style="display: inline-flex; gap: 4px;">
+                    {% if r.verification_status != 'Verified' %}
+                      <button type="submit" name="status" value="Verified" class="btn btn-sm btn-success">Approve</button>
+                    {% endif %}
+                    {% if r.verification_status != 'Rejected' %}
+                      <button type="submit" name="status" value="Rejected" class="btn btn-sm btn-danger">Reject</button>
+                    {% endif %}
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="color: #64748B; text-align: center; padding: 24px;">No learning resources uploaded yet.</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Upload / Add Resource Modal -->
+<div class="modal-overlay" id="uploadModal">
+  <div class="modal-content" style="max-width: 600px;">
+    <div class="modal-header">
+      <h4 class="modal-title"><i class="fas fa-upload text-primary"></i> Add Learning Resource</h4>
+      <button class="modal-close" onclick="document.getElementById('uploadModal').classList.remove('active')">&times;</button>
+    </div>
+
+    <form method="POST" action="{{ url_for('admin.resource_create') }}" enctype="multipart/form-data">
+      <div class="form-group">
+        <label class="form-label">Examination *</label>
+        <select name="exam_id" class="form-control" required>
+          <option value="">Select Target Exam</option>
+          {% for ex in exams %}
+            <option value="{{ ex.id }}">{{ ex.title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Resource Title *</label>
+        <input type="text" name="title" class="form-control" placeholder="e.g. Operating Systems Hand-written Notes" required>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Resource Type *</label>
+          <select name="resource_type" class="form-control" id="resTypeSelect" onchange="toggleUploadInputs()">
+            <option value="PDF Notes">PDF Notes</option>
+            <option value="PYQ">Previous Year Paper (PYQ)</option>
+            <option value="YouTube Video">YouTube Video Link</option>
+            <option value="Study Material">External Learning Link</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Author / Organization</label>
+          <input type="text" name="author_source" class="form-control" placeholder="e.g. NPTEL / Standard Author">
+        </div>
+      </div>
+
+      <!-- File upload input for PDF -->
+      <div class="form-group" id="fileUploadGroup">
+        <label class="form-label">Upload PDF Document (.pdf only, max 10MB) *</label>
+        <input type="file" name="pdf_file" class="form-control" accept=".pdf">
+        <span class="form-text">Secured against directory traversal and executable execution.</span>
+      </div>
+
+      <!-- URL input for external links -->
+      <div class="form-group" id="urlGroup">
+        <label class="form-label">External or YouTube URL</label>
+        <input type="url" name="external_url" class="form-control" placeholder="https://www.youtube.com/watch?v=...">
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('uploadModal').classList.remove('active')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add Resource</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleUploadInputs() {
+  const type = document.getElementById('resTypeSelect').value;
+  const fileGroup = document.getElementById('fileUploadGroup');
+  const urlGroup = document.getElementById('urlGroup');
+  if (type === 'PDF Notes' || type === 'PYQ') {
+    fileGroup.style.display = 'block';
+  } else {
+    fileGroup.style.display = 'none';
+  }
+}
+toggleUploadInputs();
+</script>
+{% endblock %}

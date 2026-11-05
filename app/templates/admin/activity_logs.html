@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}Admin Activity Logs{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 30px 20px 60px;">
+  <div style="margin-bottom: 24px;">
+    <h1 style="font-size: 2rem; font-weight: 800; color: #0B2545; margin-bottom: 4px;">
+      <i class="fas fa-shield-alt text-primary"></i> Administrative Activity & Security Audit Logs
+    </h1>
+    <p style="color: #64748B; font-size: 0.92rem;">
+      Full forensic audit trail of all staff logins, exam verifications, additions, and updates.
+    </p>
+  </div>
+
+  <div class="card" style="padding: 24px;">
+    {% if logs %}
+      <div class="table-responsive">
+        <table class="table" style="font-size: 0.85rem;">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Administrator</th>
+              <th>Action</th>
+              <th>Target Entity</th>
+              <th>Details & Reasoning</th>
+              <th>IP Address</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for l in logs %}
+              <tr>
+                <td style="white-space: nowrap; color: #64748B;">{{ l.created_at }}</td>
+                <td>
+                  <strong>{{ l.admin_name or 'System CLI' }}</strong>
+                  {% if l.admin_role %}<div><span class="badge badge-secondary" style="font-size: 0.7rem;">{{ l.admin_role.replace('_', ' ').title() }}</span></div>{% endif %}
+                </td>
+                <td><span class="badge badge-info">{{ l.action }}</span></td>
+                <td>{{ l.target_type or '-' }} {% if l.target_id %}(#{{ l.target_id }}){% endif %}</td>
+                <td style="color: #334155;">{{ l.details or '-' }}</td>
+                <td style="font-family: monospace; font-size: 0.8rem; color: #64748B;">{{ l.ip_address }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="color: #64748B; padding: 24px; text-align: center;">No activity log records found.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
