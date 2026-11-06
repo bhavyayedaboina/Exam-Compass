@@ -8,6 +8,16 @@ document.addEventListener('DOMContentLoaded', () => {
   const resultsContainer = document.getElementById('discoveryResults');
   const resultsCount = document.getElementById('resultsCount');
 
+  // Read the search keyword passed from the homepage
+const urlParams = new URLSearchParams(window.location.search);
+const initialQuery = urlParams.get('q') || '';
+
+// Automatically populate the discovery search field
+if (searchInput) {
+  searchInput.value = initialQuery;
+}
+
+
   let debounceTimer;
 
   async function fetchExams() {
@@ -105,6 +115,49 @@ document.addEventListener('DOMContentLoaded', () => {
     // Attach eligibility modal triggers
     document.querySelectorAll('.btn-check-eligibility').forEach(btn => {
       btn.addEventListener('click', () => openEligibilityModal(btn.dataset.examId));
+    });
+
+    // Attach save / bookmark handlers
+    document.querySelectorAll('.btn-save-exam').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const examId = btn.dataset.examId;
+        btn.disabled = true;
+
+        try {
+          const response = await fetch(`/api/exams/${examId}/save-toggle`, {
+            method: 'POST'
+          });
+
+          const data = await response.json();
+
+          if (!response.ok || !data.success) {
+            alert(data.message || 'Unable to update bookmark. Please try again.');
+            return;
+          }
+
+          const icon = btn.querySelector('i');
+
+          if (data.saved) {
+            btn.classList.remove('btn-secondary', 'btn-outline-primary');
+            btn.classList.add('btn-primary');
+            icon.classList.remove('far');
+            icon.classList.add('fas');
+            btn.title = 'Remove Bookmark';
+          } else {
+            btn.classList.remove('btn-primary');
+            btn.classList.add('btn-secondary');
+            icon.classList.remove('fas');
+            icon.classList.add('far');
+            btn.title = 'Save / Bookmark';
+          }
+
+        } catch (error) {
+          console.error('Bookmark error:', error);
+          alert('Unable to update bookmark. Please check your connection.');
+        } finally {
+          btn.disabled = false;
+        }
+      });
     });
   }
 

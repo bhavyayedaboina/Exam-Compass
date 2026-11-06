@@ -157,7 +157,7 @@
 
             <div style="border-top: 1px solid #F1F5F9; padding-top: 12px;">
               <h5 style="font-size: 0.85rem; color: #0B2545; margin-bottom: 8px;">Next Study Targets:</h5>
-              {% for it in study_plan_data.items[:3] %}
+              {% for it in study_plan_data['items'][:3] %}
                 <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.82rem; padding: 6px 0; border-bottom: 1px dashed #F1F5F9;">
                   <span><i class="far fa-circle text-muted"></i> {{ it.topic_name }} ({{ it.subject_name }})</span>
                   <span class="badge {{ 'badge-success' if it.status == 'completed' else 'badge-secondary' }}">{{ it.status }}</span>

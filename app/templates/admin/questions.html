@@ -23,6 +23,31 @@
           <textarea name="question_text" class="form-control" rows="3" placeholder="Enter problem statement..." required autofocus></textarea>
         </div>
 
+        <div class="form-group">
+  <label class="form-label">Subject *</label>
+  <select name="subject_id" id="question-subject" class="form-control" required>
+    <option value="">Select Subject</option>
+    {% for subject in subjects %}
+      <option value="{{ subject.id }}">{{ subject.name }}</option>
+    {% endfor %}
+  </select>
+</div>
+
+<div class="form-group">
+  <label class="form-label">Topic *</label>
+  <select name="topic_id" id="question-topic" class="form-control" required disabled>
+    <option value="">Select Subject First</option>
+  </select>
+</div>
+
+<!-- Hidden source containing all available topics -->
+<select id="topic-source" style="display: none;">
+  {% for topic in topics %}
+    <option value="{{ topic.id }}" data-subject-id="{{ topic.subject_id }}">
+      {{ topic.name }}
+    </option>
+  {% endfor %}
+</select>
         <div style="font-weight: 700; font-size: 0.88rem; color: #0B2545; margin-bottom: 8px;">
           Options & Select Correct Answer:
         </div>
@@ -126,4 +151,35 @@
     </div>
   </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const subjectSelect = document.getElementById('question-subject');
+    const topicSelect = document.getElementById('question-topic');
+    const topicSource = document.getElementById('topic-source');
+
+    subjectSelect.addEventListener('change', function () {
+        const selectedSubject = this.value;
+
+        topicSelect.innerHTML = '<option value="">Select Topic</option>';
+
+        const matchingTopics = Array.from(topicSource.options).filter(
+            topic => topic.dataset.subjectId === selectedSubject
+        );
+
+        matchingTopics.forEach(function (topic) {
+            const option = document.createElement('option');
+            option.value = topic.value;
+            option.textContent = topic.textContent.trim();
+            topicSelect.appendChild(option);
+        });
+
+        topicSelect.disabled = matchingTopics.length === 0;
+
+        if (matchingTopics.length === 0) {
+            topicSelect.innerHTML = '<option value="">No Topics Available</option>';
+        }
+    });
+});
+</script>
 {% endblock %}

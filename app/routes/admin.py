@@ -445,10 +445,12 @@ def test_create():
     flash(f"Mock test '{title}' created. Now add questions.", 'success')
     return redirect(url_for('admin.test_questions', test_id=test_id))
 
+
 @bp.route('/tests/<int:test_id>/questions', methods=['GET', 'POST'])
 @admin_required(['super_admin', 'content_admin'])
 def test_questions(test_id):
     """Manage questions and options for a mock test."""
+
     test = query_db(
         """
         SELECT t.*, e.title as exam_title
@@ -459,15 +461,44 @@ def test_questions(test_id):
         (test_id,),
         one=True
     )
+
     if not test:
         flash('Test not found.', 'danger')
         return redirect(url_for('admin.tests_list'))
 
+    # Load subjects belonging to this exam.
+    subjects = query_db(
+        """
+        SELECT id, name
+        FROM exam_subjects
+        WHERE exam_id = ?
+        ORDER BY name
+        """,
+        (test['exam_id'],)
+    )
+
+    # Load topics belonging to this exam.
+    topics = query_db(
+        """
+        SELECT t.id, t.name, t.subject_id
+        FROM exam_topics t
+        JOIN exam_subjects s ON t.subject_id = s.id
+        WHERE s.exam_id = ?
+        ORDER BY t.name
+        """,
+        (test['exam_id'],)
+    )
+
     if request.method == 'POST':
         q_text = request.form.get('question_text', '').strip()
         explanation = request.form.get('explanation', '').strip()
-        marks = request.form.get('marks', test['marks_per_question'])
-        neg = request.form.get('negative_marks', test['negative_marking'])
+
+        marks = request.form.get(
+            'marks', test['marks_per_question']
+        )
+        neg = request.form.get(
+            'negative_marks', test['negative_marking']
+        )
         difficulty = request.form.get('difficulty', 'Medium')
 
         opt_a = request.form.get('option_a', '').strip()
@@ -476,33 +507,137 @@ def test_questions(test_id):
         opt_d = request.form.get('option_d', '').strip()
         correct_opt = request.form.get('correct_option', 'A')
 
-        if q_text and opt_a and opt_b:
+        # Read selected subject and topic.
+        try:
+            subject_id = int(request.form.get('subject_id', ''))
+            topic_id = int(request.form.get('topic_id', ''))
+        except (TypeError, ValueError):
+            subject_id = None
+            topic_id = None
+
+        # Validate subject belongs to this exam.
+        subject = query_db(
+            """
+            SELECT id
+            FROM exam_subjects
+            WHERE id = ? AND exam_id = ?
+            """,
+            (subject_id, test['exam_id']),
+            one=True
+        ) if subject_id is not None else None
+
+        # Validate topic belongs to selected subject.
+        topic = query_db(
+            """
+            SELECT id
+            FROM exam_topics
+            WHERE id = ? AND subject_id = ?
+            """,
+            (topic_id, subject_id),
+            one=True
+        ) if topic_id is not None and subject_id is not None else None
+
+        mapping_valid = bool(subject and topic)
+
+        if q_text and opt_a and opt_b and mapping_valid:
+
+            # Save question with subject and topic mapping.
             qid = execute_db(
                 """
-                INSERT INTO questions (test_id, question_text, explanation, marks, negative_marks, difficulty)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO questions (
+                    test_id,
+                    subject_id,
+                    topic_id,
+                    question_text,
+                    explanation,
+                    marks,
+                    negative_marks,
+                    difficulty
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (test_id, q_text, explanation, marks, neg, difficulty)
+                (
+                    test_id,
+                    subject_id,
+                    topic_id,
+                    q_text,
+                    explanation,
+                    marks,
+                    neg,
+                    difficulty
+                )
             )
 
-            # Insert 4 options
-            for letter, text in [('A', opt_a), ('B', opt_b), ('C', opt_c), ('D', opt_d)]:
-                if text:
-                    is_corr = 1 if letter == correct_opt else 0
+            # Insert answer options.
+            for letter, option_text in [
+                ('A', opt_a),
+                ('B', opt_b),
+                ('C', opt_c),
+                ('D', opt_d)
+            ]:
+                if option_text:
+                    is_correct = 1 if letter == correct_opt else 0
+
                     execute_db(
-                        "INSERT INTO question_options (question_id, option_letter, option_text, is_correct) VALUES (?, ?, ?, ?)",
-                        (qid, letter, text, is_corr)
+                        """
+                        INSERT INTO question_options (
+                            question_id,
+                            option_letter,
+                            option_text,
+                            is_correct
+                        )
+                        VALUES (?, ?, ?, ?)
+                        """,
+                        (
+                            qid,
+                            letter,
+                            option_text,
+                            is_correct
+                        )
                     )
 
             flash("Question added successfully.", 'success')
-            return redirect(url_for('admin.test_questions', test_id=test_id))
 
-    # Fetch existing questions with options
-    questions = query_db("SELECT * FROM questions WHERE test_id = ? ORDER BY id ASC", (test_id,))
+            return redirect(
+                url_for('admin.test_questions', test_id=test_id)
+            )
+
+        elif q_text or opt_a or opt_b:
+            flash(
+                "Please provide the question, at least two options, "
+                "and select a valid subject and topic.",
+                'danger'
+            )
+
+    # Fetch existing questions and their options.
+    questions = query_db(
+        """
+        SELECT *
+        FROM questions
+        WHERE test_id = ?
+        ORDER BY id ASC
+        """,
+        (test_id,)
+    )
+
     for q in questions:
-        q['options'] = query_db("SELECT * FROM question_options WHERE question_id = ? ORDER BY option_letter ASC", (q['id'],))
+        q['options'] = query_db(
+            """
+            SELECT *
+            FROM question_options
+            WHERE question_id = ?
+            ORDER BY option_letter ASC
+            """,
+            (q['id'],)
+        )
 
-    return render_template('admin/questions.html', test=test, questions=questions)
+    return render_template(
+        'admin/questions.html',
+        test=test,
+        questions=questions,
+        subjects=subjects,
+        topics=topics
+    )
 
 # --- STUDENT MANAGEMENT ---
 

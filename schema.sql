@@ -474,3 +474,41 @@ CREATE INDEX IF NOT EXISTS idx_questions_test ON questions(test_id);
 CREATE INDEX IF NOT EXISTS idx_attempts_user ON test_attempts(user_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_read);
 CREATE INDEX IF NOT EXISTS idx_resources_exam ON resources(exam_id);
+-- 35. Standardized Syllabus Concepts
+CREATE TABLE IF NOT EXISTS syllabus_concepts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE,
+    description TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 36. Topic to Concept Mappings
+CREATE TABLE IF NOT EXISTS topic_concept_mappings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    topic_id INTEGER NOT NULL,
+    concept_id INTEGER NOT NULL,
+    relationship_type TEXT NOT NULL
+        CHECK (relationship_type IN ('exact', 'partial')),
+    review_status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (review_status IN ('pending', 'approved')),
+    evidence TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    UNIQUE (topic_id, concept_id),
+
+    FOREIGN KEY (topic_id)
+        REFERENCES exam_topics(id) ON DELETE CASCADE,
+
+    FOREIGN KEY (concept_id)
+        REFERENCES syllabus_concepts(id) ON DELETE CASCADE
+);
+
+-- Indexes for syllabus concept mapping
+CREATE INDEX IF NOT EXISTS idx_topic_concept_topic
+ON topic_concept_mappings(topic_id);
+
+CREATE INDEX IF NOT EXISTS idx_topic_concept_concept
+ON topic_concept_mappings(concept_id);
+
+CREATE INDEX IF NOT EXISTS idx_topic_concept_status
+ON topic_concept_mappings(review_status);

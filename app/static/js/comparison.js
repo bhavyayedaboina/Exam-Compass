@@ -65,6 +65,71 @@ document.addEventListener('DOMContentLoaded', () => {
     const exams = data.exams;
     const sa = data.syllabus_analysis;
 
+    const escapeHtml = value =>
+      String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      })[char]);
+
+    const sharedConceptDetails = Array.isArray(sa.common_topic_details)
+      ? sa.common_topic_details
+      : [];
+
+    const sharedConceptSection = `
+      <div style="margin-top: 24px;">
+        <h3 style="color: #0B2545; margin-bottom: 6px;">
+          <i class="fas fa-book-open" style="color: #2563EB;"></i>
+          Shared Preparation Areas
+        </h3>
+        <p style="color: #64748B; font-size: 0.9rem; margin-bottom: 16px;">
+          These concepts appear in the selected examinations. Prepare each
+          shared area once and use that preparation across the relevant exams.
+        </p>
+
+        ${sharedConceptDetails.length
+          ? `<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px;">
+              ${sharedConceptDetails.map(detail => {
+                const examSources = (detail.exam_sources || []).map(examSource => {
+                  const sourceItems = (examSource.sources || []).map(source => `
+                    <li style="margin-bottom: 4px;">
+                      ${escapeHtml(source.subject)} — ${escapeHtml(source.topic)}
+                    </li>
+                  `).join('');
+
+                  return `
+                    <div style="margin-top: 10px;">
+                      <strong style="color: #334155; font-size: 0.85rem;">
+                        ${escapeHtml(examSource.exam_title)}
+                      </strong>
+                      <ul style="padding-left: 20px; margin: 5px 0; color: #475569; font-size: 0.83rem;">
+                        ${sourceItems}
+                      </ul>
+                    </div>
+                  `;
+                }).join('');
+
+                return `
+                  <div style="background: #FFF; border: 1px solid #D1FAE5; border-left: 4px solid #10B981; border-radius: 8px; padding: 14px;">
+                    <h4 style="color: #065F46; margin: 0; font-size: 1rem;">
+                      ${escapeHtml(detail.concept)}
+                    </h4>
+                    ${examSources}
+                    <p style="margin: 12px 0 0; padding-top: 9px; border-top: 1px solid #E2E8F0; color: #047857; font-size: 0.82rem; font-weight: 600;">
+                      <i class="fas fa-check-circle"></i>
+                      Prepare this area once for the relevant exams.
+                    </p>
+                  </div>
+                `;
+              }).join('')}
+            </div>`
+          : '<p style="color: #64748B;">No common preparation concepts were identified for these examinations.</p>'
+        }
+      </div>
+    `;
+
     let html = `
       <!-- Syllabus Overlap Engine Highlight -->
       <div class="overlap-box">
@@ -105,6 +170,8 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
         </div>
       </div>
+
+      ${sharedConceptSection}
 
       <!-- Structured Side-by-Side Comparison Table -->
       <div class="table-responsive" style="margin-top: 24px;">
